@@ -541,6 +541,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   <div style="font-size:16px;font-weight:700;color:var(--title);margin-bottom:4px;">➕ Add CA</div>
   <div style="color:var(--text-light);margin-bottom:10px;">Unit: <strong id="addCaUnit"></strong></div>
   <label>Name (Last, First M)<input id="addCaName" placeholder="Smith, Jane A" style="width:100%;padding:7px;margin:3px 0 10px;"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><input type="checkbox" id="addCaPD"> Per diem (PD) — cannot be mandated</label>
   <label>Phone (optional)<input id="addCaPhone" type="tel" placeholder="607-555-1234" style="width:100%;padding:7px;margin:3px 0 10px;"></label>
   <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-ghost" style="flex:none;padding:6px 14px;" onclick="addCaClose()">Cancel</button><button class="btn btn-primary" style="flex:none;padding:6px 14px;" onclick="addCaSave()">Add CA</button></div>
  </div>
@@ -575,6 +576,8 @@ function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 function mandationEligibility(last){const d=parseDate(last);if(!d)return null;const now=new Date();now.setHours(0,0,0,0);const ws=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay());const w=ws(d);if(w.getTime()!==ws(now).getTime())return null;const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return (n.getMonth()+1)+'/'+n.getDate()}
 function weekStart(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay())}
+function eligFor(r,ref){return r.pd?{ok:false,pd:true,until:'PD'}:eligibleOn(r.mandation,ref)}
+function togglePD(i){const r=data().ca[i];r.pd=!r.pd;data().lastUpdated=formatNow();renderAll();showToast(r.pd?'✓ '+r.name.split(',')[0]+' marked per diem — cannot be mandated':'✓ '+r.name.split(',')[0]+' no longer per diem')}
 function eligibleOn(last,ref){const d=parseDate(last);if(!d)return {ok:true};if(d>ref)return {ok:true};const w=weekStart(d);if(w.getTime()!==weekStart(ref).getTime())return {ok:true};const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return {ok:false,until:(n.getMonth()+1)+'/'+n.getDate()}}
 function nsToday(){document.getElementById('nsDate').value=todayISO();renderNS()}
 function rdLine(r){return (r.rdates&&r.rdates.length)?`<div style="font-size:10px;color:var(--redt);font-weight:600;">Refusals: ${r.rdates.join(', ')}</div>`:''}
@@ -583,23 +586,23 @@ function renderNS(){
  renderTotals();
  const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
  document.getElementById('nsBody').innerHTML=UNITS.map(u=>{
-  const rows=DATA[u.id].ca.map(r=>({r,e:eligibleOn(r.mandation,ref)}));
+  const rows=DATA[u.id].ca.map(r=>({r,e:eligFor(r,ref)}));
   const ok=rows.filter(x=>x.e.ok).sort((a,b)=>(parseDate(a.r.mandation)||0)-(parseDate(b.r.mandation)||0));
   const no=rows.filter(x=>!x.e.ok);
   const okH=ok.map(x=>`<tr><td>${x.r.name}${isWorking(x.r,ref)?` <span style="background:#14532d;color:#bbf7d0;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">working ${blkText(x.r.sched[ymd(ref)])}</span>`:''}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
-  const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('');
+  const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">${x.e.pd?'🚫 PD – cannot be mandated':'🚫 until '+x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('');
   return `<div class="section-wrap"><div class="section-label">${u.title} — ${ok.length} eligible / ${rows.length} CAs</div>
    <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${okH}</tbody></table>
    ${no.length?`<table class="data-table" style="margin-top:10px;"><thead><tr><th>Not eligible</th><th>Status</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${noH}</tbody></table>`:''}</div>`}).join('');
 }
 let UKG={wb:null,rows:[],parsed:null};
 function ukgOpen(){document.getElementById('ukgUnit').textContent=UNITS.find(u=>u.id===unit).title;document.getElementById('ukgFile').value='';document.getElementById('ukgMap').style.display='none';document.getElementById('ukgApply').disabled=true;document.getElementById('ukgOverlay').style.display='flex'}
-function addCaOpen(){document.getElementById('addCaUnit').textContent=UNITS.find(u=>u.id===unit).title;document.getElementById('addCaName').value='';document.getElementById('addCaPhone').value='';document.getElementById('addCaOverlay').style.display='flex';setTimeout(()=>document.getElementById('addCaName').focus(),50)}
+function addCaOpen(){document.getElementById('addCaUnit').textContent=UNITS.find(u=>u.id===unit).title;document.getElementById('addCaName').value='';document.getElementById('addCaPhone').value='';document.getElementById('addCaPD').checked=false;document.getElementById('addCaOverlay').style.display='flex';setTimeout(()=>document.getElementById('addCaName').focus(),50)}
 function addCaClose(){document.getElementById('addCaOverlay').style.display='none'}
 function addCaSave(){const n=ukgName(document.getElementById('addCaName').value).replace(/(^|[\s,.'-])([a-z])/g,(m,a,c)=>a+c.toUpperCase());if(!n||!n.includes(',')){showToast('⚠ Enter a first and last name');return}
  const d=data();if(d.ca.some(r=>r.name.toLowerCase()===n.toLowerCase())){showToast('⚠ '+n+' is already on this unit');return}
  const ph=document.getElementById('addCaPhone').value.trim();
- d.ca.push({name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[],manual:true,phone:ph?fmtPhone(ph):''});d.ca.sort((a,b)=>a.name.localeCompare(b.name));d.lastUpdated=formatNow();
+ d.ca.push({name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[],manual:true,pd:document.getElementById('addCaPD').checked,phone:ph?fmtPhone(ph):''});d.ca.sort((a,b)=>a.name.localeCompare(b.name));d.lastUpdated=formatNow();
  addCaClose();renderAll();showToast('✓ '+n+' added')}
 function ukgClose(){document.getElementById('ukgOverlay').style.display='none'}
 function ukgLoad(f){
@@ -629,7 +632,7 @@ async function ukgLoadPdf(f){
  }catch(err){showToast('⚠ Could not read PDF: '+(err&&err.message||err))}
 }
 function ukgPdfParse(pages){
- const out={ca:[],shifts:{},blocks:{},date:''};const seen={};
+ const out={ca:[],shifts:{},blocks:{},pd:{},date:''};const seen={};
  const all=pages.map(p=>p.map(x=>x.s).join(' ')).join(' ');const dm=all.match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(dm)out.date=(+dm[1])+'/'+(+dm[2])+'/'+dm[3];
  let hx=null;
  pages.forEach(items=>{
@@ -641,7 +644,7 @@ function ukgPdfParse(pages){
    const r=rows[y].sort((a,b)=>a.x-b.x);const names=r.filter(it=>/^[A-Za-z][A-Za-z'’.\- ]*,\s*[A-Za-z][A-Za-z'’.\- ]*$/.test(it.s));
    names.forEach((n,k)=>{const nx=k+1<names.length?names[k+1].x:1e9;const seg=r.filter(it=>it.x>n.x&&it.x<nx);
     const role=seg.find(it=>ukgRole(it.s));if(!role)return;
-    const nm=ukgName(n.s);const bi=secOf(n.x);const st=seg.find(it=>/^\d{1,2}:\d{2}$/.test(it.s));
+    const nm=ukgName(n.s);const bi=secOf(n.x);if(/\bPD\b|PER[\s-]?DIEM/i.test(role.s))out.pd[nm]=true;const st=seg.find(it=>/^\d{1,2}:\d{2}$/.test(it.s));
     const a=out.blocks[nm]=out.blocks[nm]||[];if(!a.includes(bi))a.push(bi);
     if(st){const s=out.shifts[nm]=out.shifts[nm]||[];if(!s.includes(st.s))s.push(st.s)}
     if(!seen[nm]){seen[nm]=1;out.ca.push(nm)}})})});
@@ -670,12 +673,13 @@ function ukgPreview(){
  const nc=+document.getElementById('ukgName').value,rc=+document.getElementById('ukgRole').value;
  const out={ca:[]};let skipped=0,seen={};
  const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];const SR=(UKG.rows[h-1]||[]).map(x=>String(x).trim());const SB=[['day',0],['eve1',1],['eve2',2],['night',3]];const secOf=c=>{for(let k=c;k>=0;k--){const t=(SR[k]||'').toLowerCase();const m=SB.find(x=>t===x[0]);if(m)return m[1]}return -1};H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}let s=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/start/i.test(H[k])){s=k;break}}ec.push([i,j,s,secOf(i)])}});
- out.shifts={};out.blocks={};out.date='';UKG.rows.slice(0,h+1).forEach(r=>r.forEach(c=>{const m=String(c).match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)out.date=(+m[1])+'/'+(+m[2])+'/'+m[3]}));
+ out.shifts={};out.blocks={};out.pd={};out.date='';UKG.rows.slice(0,h+1).forEach(r=>r.forEach(c=>{const m=String(c).match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)out.date=(+m[1])+'/'+(+m[2])+'/'+m[3]}));
  const pairs=ec.length>1?ec:[[nc,rc]];
  UKG.rows.slice(h+1).forEach(r=>pairs.forEach(pr=>{const nm=ukgName(r[pr[0]]);if(!nm||/^(total|unit|department)/i.test(nm))return;
   const role=pr[1]>=0?ukgRole(r[pr[1]]):null;
   if(!role){skipped++;return}
   if(pr[2]>=0&&String(r[pr[2]]).trim()){const a=out.shifts[nm]=out.shifts[nm]||[];const s=String(r[pr[2]]).trim();if(!a.includes(s))a.push(s)}
+  if(pr[1]>=0&&/\bPD\b|PER[\s-]?DIEM/i.test(String(r[pr[1]])))out.pd[nm]=true;
   {const bi=pr[3]>=0?pr[3]:(pr[2]>=0?blockOfStart(r[pr[2]]):-1);if(bi>=0){const a=out.blocks[nm]=out.blocks[nm]||[];if(!a.includes(bi))a.push(bi)}}
   const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)}));
  UKG.parsed=out;
@@ -689,7 +693,7 @@ function ukgApply(){
  const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.sched)delete r.sched[dt]});
  let added=0;
  const noAdd=unit==='3F';let miss=0;
- out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ');r.sched=r.sched||{};r.sched[dt]=(out.blocks&&out.blocks[n]||[]).slice().sort()});
+ out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ');r.sched=r.sched||{};r.sched[dt]=(out.blocks&&out.blocks[n]||[]).slice().sort();if(out.pd&&out.pd[n])r.pd=true});
  const cut=Date.now()-4*86400000;d.ca.forEach(r=>{if(r.sched)Object.keys(r.sched).forEach(k=>{if(parseDate(k)<cut)delete r.sched[k]})});
  d.ca.sort((a,b)=>a.name.localeCompare(b.name));
  d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ Shifts loaded for '+dt+': '+(out.ca.length-miss)+' CAs working'+(added?' ('+added+' new)':'')+(miss?' — '+miss+' not on the Float & Sitter roster, skipped':''))}
@@ -698,7 +702,7 @@ function recordEvent(ev){
  const row=DATA[ev.unit][ev.role].find(x=>x.name===ev.name);
  if(!row){showToast('Staff not found');return false}
  const f=FIELD[ev.type];const p=ev.date.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
- if(ev.role==='ca'&&ev.type==='Mandation'){const e=eligibleOn(row.mandation,ref);if(!e.ok){showToast('🚫 '+ev.name.split(',')[0]+' already mandated this week — not eligible until '+e.until);return false}}
+ if(ev.role==='ca'&&ev.type==='Mandation'){const e=eligFor(row,ref);if(!e.ok&&e.pd){showToast('🚫 '+ev.name.split(',')[0]+' is per diem — cannot be mandated');return false}if(!e.ok){showToast('🚫 '+ev.name.split(',')[0]+' already mandated this week — not eligible until '+e.until);return false}}
  row[f]=(+p[1])+'/'+(+p[2])+'/'+p[0];
  if(ev.role==='ca'&&ev.type==='Mandation')row.mcount=(row.mcount||0)+1;
  if(ev.role==='ca'&&ev.type==='Refusal'){row.rcount=(row.rcount||0)+1;row.rdates=row.rdates||[];row.rdates.push(row.refusal);row.rdates.sort((a,b)=>parseDate(b)-parseDate(a));row.refusal=row.rdates[0];const al={id:Date.now()+Math.random(),unit:ev.unit,name:ev.name,date:(+p[1])+'/'+(+p[2])+'/'+p[0],time:formatNowShort(),rcount:row.rcount,pc:periodCount(row,ref),period:periodOf(ref).label,over:periodCount(row,ref)>REFUSAL_LIMIT,ack:false,email:{state:'none'}};ALERTS.unshift(al);notifyRefusal(al,ev);if(al.over)notifySLD(al,ev);showToast(al.over?'🚨 LIMIT EXCEEDED: '+ev.name+' — Service Line Director notified':'🚨 MANDATION REFUSAL: '+ev.name+' ('+ev.unit+')')}
@@ -831,8 +835,8 @@ function mlFill(){mgrStatus();
  MLORD.forEach((_,i)=>{
   const sel=document.getElementById('mlCa'+i);
   let h=`<option value="">${i?'— none —':'— select CA —'}</option>`;
-  cas.forEach(r=>{const e=eligibleOn(r.mandation,ref);const taken=cur.some((v,j)=>j!==i&&v===r.name);
-   h+=`<option value="${r.name.replace(/"/g,'&quot;')}" ${(!e.ok||taken)?'disabled':''}>${r.name}${e.ok?'':' — not eligible until '+e.until}${taken?' — already picked':''}</option>`});
+  cas.forEach(r=>{const e=eligFor(r,ref);const taken=cur.some((v,j)=>j!==i&&v===r.name);
+   h+=`<option value="${r.name.replace(/"/g,'&quot;')}" ${(!e.ok||taken)?'disabled':''}>${r.name}${e.ok?'':(e.pd?' — PD, cannot be mandated':' — not eligible until '+e.until)}${taken?' — already picked':''}</option>`});
   sel.innerHTML=h;sel.value=cur[i]&&!sel.querySelector(`option[value="${cur[i].replace(/"/g,'&quot;')}"]`)?'':cur[i];
   if(cur[i])sel.value=cur[i];
  });
@@ -895,8 +899,8 @@ function cell(g,i,f,v){return `<td class="date-cell editable-cell" onclick="edit
 function renderAll(){
  const d=data();
  document.getElementById('boardTitle').textContent=UNITS.find(u=>u.id===unit).title+' – Float & Sitter Board';
- document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const b=u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
-  return `<tr><td>${r.name}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
+ document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const chip=`<span onclick="togglePD(${i})" title="Click to mark/unmark per diem (PD cannot be mandated)" style="cursor:pointer;display:inline-block;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:6px;${r.pd?'background:#f6b95a;color:#3b2a00;':'border:1px dashed var(--border);color:var(--text-light);'}">PD</span>`;const b=r.pd?` <span style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Per diem — cannot be mandated</span>`:u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
+  return `<tr><td>${r.name}${chip}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
  ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
  const all=d.ca;
  document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-bottom:4px;">Total mandations (unit): <strong>${d.ca.reduce((s,r)=>s+(r.mcount||0),0)}</strong></div><div style="margin-bottom:4px;">Total mandations (hospital wide): <strong>${UNITS.reduce((s,u)=>s+DATA[u.id].ca.reduce((a,r)=>a+(r.mcount||0),0),0)}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
@@ -922,10 +926,10 @@ const BLOCKS=[{n:'Day',t:'0630–1430',sh:6,sm:30,len:8},{n:'Eve1',t:'1430–183
 function blockOfStart(s){const m=String(s).match(/(\d{1,2}):?(\d{2})/);if(!m)return -1;const x=(+m[1])*60+(+m[2]);if(x>=390&&x<870)return 0;if(x>=870&&x<1110)return 1;if(x>=1110&&x<1350)return 2;return 3}
 function blkText(a){return (a||[]).map(i=>BLOCKS[i].n).join('+')}
 function nsRef(){const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
-function unitTotals(ref){return UNITS.map(u=>{const c=DATA[u.id].ca;return {u,n:c.length,m:c.reduce((s,r)=>s+(r.mcount||0),0),f:c.reduce((s,r)=>s+periodCount(r,ref),0),e:c.filter(r=>eligibleOn(r.mandation,ref).ok).length}})}
+function unitTotals(ref){return UNITS.map(u=>{const c=DATA[u.id].ca;return {u,n:c.length,m:c.reduce((s,r)=>s+(r.mcount||0),0),f:c.reduce((s,r)=>s+periodCount(r,ref),0),e:c.filter(r=>eligFor(r,ref).ok).length}})}
 function renderTotals(){const ref=nsRef();const t=unitTotals(ref);const S=k=>t.reduce((s,x)=>s+x[k],0);
  document.getElementById('nsTotals').innerHTML=`<div class="section-wrap" style="margin-bottom:14px;"><div class="section-label">Mandation Totals — by unit &amp; hospital wide</div><table class="data-table"><thead><tr><th>Unit</th><th>CAs</th><th>Total Mandations</th><th>Refusals (period)</th><th>Eligible on date</th></tr></thead><tbody>${t.map(x=>`<tr><td>${x.u.title}</td><td style="text-align:center;">${x.n}</td><td style="text-align:center;font-weight:700;">${x.m}</td><td style="text-align:center;">${x.f}</td><td style="text-align:center;">${x.e}</td></tr>`).join('')}<tr style="font-weight:800;"><td>Hospital wide</td><td style="text-align:center;">${S('n')}</td><td style="text-align:center;">${S('m')}</td><td style="text-align:center;">${S('f')}</td><td style="text-align:center;">${S('e')}</td></tr></tbody></table></div>`}
-function eligList(u,d,bi){return DATA[u.id].ca.filter(r=>{const a=r.sched&&r.sched[ymd(d)];return a&&a.includes(bi)&&eligibleOn(r.mandation,d).ok}).sort((a,b)=>(parseDate(a.mandation)||0)-(parseDate(b.mandation)||0))}
+function eligList(u,d,bi){return DATA[u.id].ca.filter(r=>{const a=r.sched&&r.sched[ymd(d)];return a&&a.includes(bi)&&eligFor(r,d).ok}).sort((a,b)=>(parseDate(a.mandation)||0)-(parseDate(b.mandation)||0))}
 function hasSheet(u,d){return DATA[u.id].ca.some(r=>isWorking(r,d))}
 function caLine(r,i,link){const ph=r.phone?(link?`<a href="tel:${String(r.phone).replace(/[^\d+]/g,'')}" style="color:var(--title);">${fmtPhone(r.phone)}</a>`:fmtPhone(r.phone)):'';return `${i+1}. <strong>${r.name}</strong>${ph?' &nbsp;'+ph:''} <span style="opacity:.7;font-size:90%;">&nbsp;last mand ${displayDate(r.mandation)} · ${r.mcount||0} mand · ${periodCount(r,new Date())}/${REFUSAL_LIMIT} ref</span>`}
 function printHTML(blocks,title,sub){
@@ -934,7 +938,7 @@ function printHTML(blocks,title,sub){
   const rows=blocks.map(B=>{const ok=hasSheet(u,B.d);const l=eligList(u,B.d,B.i);return `<tr><td ${td} style="border:1px solid #000;padding:5px 7px;white-space:nowrap;font-size:12px;vertical-align:top;"><strong>${BLOCKS[B.i].n}</strong><br>${BLOCKS[B.i].t}<br><span style="font-size:11px;">${B.d.getMonth()+1}/${B.d.getDate()}</span></td><td ${td}>${ok?(l.length?l.map((r,i)=>caLine(r,i,false)).join('<br>'):'None eligible'):'No UKG sheet uploaded for '+ymd(B.d)}</td></tr>`}).join('');
   return `<h3 style="margin:16px 0 4px;font-size:14px;page-break-after:avoid;">${u.title}</h3><table style="border-collapse:collapse;width:100%;"><thead><tr><th ${th} style="width:90px;">Hours</th><th ${th}>Eligible CAs scheduled — mandation order (longest since last mandation first)</th></tr></thead><tbody>${rows}</tbody></table>`}).join('');
  const t=unitTotals(new Date());const tot=t.reduce((s,x)=>s+x.m,0);
- document.getElementById('printSheet').innerHTML=`<div style="font-family:Arial,sans-serif;color:#000;"><h2 style="margin:0;">${title}</h2><div style="font-size:13px;margin-bottom:4px;">${sub} &nbsp;|&nbsp; 1 mandation per Sun–Sat week</div>${body}<div style="margin-top:14px;font-size:12px;border-top:1px solid #000;padding-top:6px;"><strong>Total mandations</strong> — ${t.map(x=>x.u.title+': '+x.m).join(' &nbsp; ')} &nbsp; <strong>Hospital wide: ${tot}</strong></div></div>`;
+ document.getElementById('printSheet').innerHTML=`<div style="font-family:Arial,sans-serif;color:#000;"><h2 style="margin:0;">${title}</h2><div style="font-size:13px;margin-bottom:4px;">${sub} &nbsp;|&nbsp; 1 mandation per Sun–Sat week &nbsp;|&nbsp; Per diem (PD) CAs cannot be mandated and are not listed</div>${body}<div style="margin-top:14px;font-size:12px;border-top:1px solid #000;padding-top:6px;"><strong>Total mandations</strong> — ${t.map(x=>x.u.title+': '+x.m).join(' &nbsp; ')} &nbsp; <strong>Hospital wide: ${tot}</strong></div></div>`;
  document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
  setTimeout(()=>{try{window.print()}catch(e){}if(!('onafterprint' in window))done()},50)}
 function printEligible(){const ref=nsRef();printHTML(BLOCKS.map((b,i)=>({d:ref,i})),'Eligible CAs by Shift — Mandation Order',ref.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}
@@ -1068,7 +1072,7 @@ renderAll=function(){
 };
 
 // ================= persist after every change =================
-['recordEvent','addCaSave','ukgApply','contactSave','mgrSave','sldSave','ackAll','loadSample'].forEach(function(n){
+['recordEvent','addCaSave','togglePD','ukgApply','contactSave','mgrSave','sldSave','ackAll','loadSample'].forEach(function(n){
  const f=window[n];
  window[n]=function(){const r=f.apply(this,arguments);persist();return r};
 });

@@ -398,6 +398,7 @@ select{min-width:0;max-width:100%}
       <button class="mode-btn active" id="btnStaff" onclick="setMode('staff')">👁 Manager View</button>
       <button class="mode-btn" id="btnLog" onclick="setMode('log')">📝 Staff Log</button>
       <button class="mode-btn" id="btnNS" onclick="setMode('ns')">🏥 Nursing Services <span id="nsBadge" style="display:none;background:#e63946;color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:10px;"></span></button>
+      <button class="mode-btn" id="btnSup" onclick="setMode('sup')">👔 Supervisor</button>
       <button class="mode-btn" id="btnEm" onclick="setMode('emails')">✉ Emails</button>
       <button class="mode-btn" id="btnAdmin" onclick="setMode('admin')">✏ Admin</button>
     </div>
@@ -466,6 +467,11 @@ select{min-width:0;max-width:100%}
   </div>
   <div style="font-size:13px;font-weight:700;color:var(--title);margin:16px 0 6px;">Recent submissions</div>
   <div id="lgRecent" style="background:var(--white);border:1px solid var(--border);border-radius:8px;"></div>
+</div>
+<div id="supPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;"><div style="font-size:16px;font-weight:700;color:var(--title);">Supervisor — Eligible CAs, Next 24 Hours</div><span id="supClock" style="font-size:11px;color:var(--text-light);"></span><button class="btn btn-ghost" style="flex:none;padding:5px 12px;font-size:11px;" onclick="renderSup()">⟳ Refresh</button><button class="btn btn-primary" style="flex:none;padding:5px 14px;font-size:11px;" onclick="printSup()">🖨 Print</button></div>
+  <div style="font-size:11px;color:var(--text-light);margin-bottom:12px;">Eligible = scheduled in that block per the uploaded UKG sheets and not yet mandated this Sun–Sat week. Longest since last mandation first. Upload each unit's sheet for today and tomorrow to see the full 24 hours.</div>
+  <div id="supBody"></div>
 </div>
 <div id="emailsPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;max-width:760px;margin:0 auto;">
   <div style="font-size:16px;font-weight:700;color:var(--title);margin-bottom:10px;">Emails</div>
@@ -556,7 +562,7 @@ function renderNS(){
   const rows=DATA[u.id].ca.map(r=>({r,e:eligibleOn(r.mandation,ref)}));
   const ok=rows.filter(x=>x.e.ok).sort((a,b)=>(parseDate(a.r.mandation)||0)-(parseDate(b.r.mandation)||0));
   const no=rows.filter(x=>!x.e.ok);
-  const okH=ok.map(x=>`<tr><td>${x.r.name}${isWorking(x.r,ref)?` <span style="background:#14532d;color:#bbf7d0;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">working ${x.r.shift||''}</span>`:''}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
+  const okH=ok.map(x=>`<tr><td>${x.r.name}${isWorking(x.r,ref)?` <span style="background:#14532d;color:#bbf7d0;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">working ${blkText(x.r.sched[ymd(ref)])}</span>`:''}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
   const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('');
   return `<div class="section-wrap"><div class="section-label">${u.title} — ${ok.length} eligible / ${rows.length} CAs</div>
    <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${okH}</tbody></table>
@@ -597,13 +603,14 @@ function ukgPreview(){
  const h=(+document.getElementById('ukgHdr').value||1)-1;
  const nc=+document.getElementById('ukgName').value,rc=+document.getElementById('ukgRole').value;
  const out={ca:[]};let skipped=0,seen={};
- const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}let s=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/start/i.test(H[k])){s=k;break}}ec.push([i,j,s])}});
- out.shifts={};out.date='';UKG.rows.slice(0,h+1).forEach(r=>r.forEach(c=>{const m=String(c).match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)out.date=(+m[1])+'/'+(+m[2])+'/'+m[3]}));
+ const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];const SR=(UKG.rows[h-1]||[]).map(x=>String(x).trim());const SB=[['day',0],['eve1',1],['eve2',2],['night',3]];const secOf=c=>{for(let k=c;k>=0;k--){const t=(SR[k]||'').toLowerCase();const m=SB.find(x=>t===x[0]);if(m)return m[1]}return -1};H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}let s=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/start/i.test(H[k])){s=k;break}}ec.push([i,j,s,secOf(i)])}});
+ out.shifts={};out.blocks={};out.date='';UKG.rows.slice(0,h+1).forEach(r=>r.forEach(c=>{const m=String(c).match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)out.date=(+m[1])+'/'+(+m[2])+'/'+m[3]}));
  const pairs=ec.length>1?ec:[[nc,rc]];
  UKG.rows.slice(h+1).forEach(r=>pairs.forEach(pr=>{const nm=ukgName(r[pr[0]]);if(!nm||/^(total|unit|department)/i.test(nm))return;
   const role=pr[1]>=0?ukgRole(r[pr[1]]):null;
   if(!role){skipped++;return}
   if(pr[2]>=0&&String(r[pr[2]]).trim()){const a=out.shifts[nm]=out.shifts[nm]||[];const s=String(r[pr[2]]).trim();if(!a.includes(s))a.push(s)}
+  {const bi=pr[3]>=0?pr[3]:(pr[2]>=0?blockOfStart(r[pr[2]]):-1);if(bi>=0){const a=out.blocks[nm]=out.blocks[nm]||[];if(!a.includes(bi))a.push(bi)}}
   const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)}));
  UKG.parsed=out;
  const tot=out.ca.length;
@@ -613,10 +620,11 @@ function ukgPreview(){
 function ukgApply(){
  const d=data(),out=UKG.parsed;if(!out)return;
  const dt=out.date||(()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+'/'+n.getFullYear()})();
- const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.workDate===dt){r.workDate='';r.shift=''}});
+ const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.sched)delete r.sched[dt]});
  let added=0;
  const noAdd=unit==='3F';let miss=0;
- out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ')});
+ out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ');r.sched=r.sched||{};r.sched[dt]=(out.blocks&&out.blocks[n]||[]).slice().sort()});
+ const cut=Date.now()-4*86400000;d.ca.forEach(r=>{if(r.sched)Object.keys(r.sched).forEach(k=>{if(parseDate(k)<cut)delete r.sched[k]})});
  d.ca.sort((a,b)=>a.name.localeCompare(b.name));
  d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ Shifts loaded for '+dt+': '+(out.ca.length-miss)+' CAs working'+(added?' ('+added+' new)':'')+(miss?' — '+miss+' not on the Float & Sitter roster, skipped':''))}
 const FIELD={Float:'float',Sitter:'sitter','Call Off':'calloff',Mandation:'mandation',Refusal:'refusal','LPN as CA':'lpnca'};
@@ -843,24 +851,35 @@ function phImport(){const t=prompt('Paste one CA per line: Last, First  phone\n(
  data().lastUpdated=formatNow();renderAll();if(typeof persist==='function')persist();showToast('✓ '+ok+' phone numbers saved'+(miss.length?' — '+miss.length+' not matched':''))}
 
 function ymd(ref){return (ref.getMonth()+1)+'/'+ref.getDate()+'/'+ref.getFullYear()}
-function isWorking(r,ref){return r.workDate===ymd(ref)}
+function isWorking(r,ref){const a=r.sched&&r.sched[ymd(ref)];return !!(a&&a.length)}
+const BLOCKS=[{n:'Day',t:'0630–1430',sh:6,sm:30,len:8},{n:'Eve1',t:'1430–1830',sh:14,sm:30,len:4},{n:'Eve2',t:'1830–2230',sh:18,sm:30,len:4},{n:'Night',t:'2230–0630',sh:22,sm:30,len:8}];
+function blockOfStart(s){const m=String(s).match(/(\d{1,2}):?(\d{2})/);if(!m)return -1;const x=(+m[1])*60+(+m[2]);if(x>=390&&x<870)return 0;if(x>=870&&x<1110)return 1;if(x>=1110&&x<1350)return 2;return 3}
+function blkText(a){return (a||[]).map(i=>BLOCKS[i].n).join('+')}
 function nsRef(){const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function unitTotals(ref){return UNITS.map(u=>{const c=DATA[u.id].ca;return {u,n:c.length,m:c.reduce((s,r)=>s+(r.mcount||0),0),f:c.reduce((s,r)=>s+periodCount(r,ref),0),e:c.filter(r=>eligibleOn(r.mandation,ref).ok).length}})}
 function renderTotals(){const ref=nsRef();const t=unitTotals(ref);const S=k=>t.reduce((s,x)=>s+x[k],0);
  document.getElementById('nsTotals').innerHTML=`<div class="section-wrap" style="margin-bottom:14px;"><div class="section-label">Mandation Totals — by unit &amp; hospital wide</div><table class="data-table"><thead><tr><th>Unit</th><th>CAs</th><th>Total Mandations</th><th>Refusals (period)</th><th>Eligible on date</th></tr></thead><tbody>${t.map(x=>`<tr><td>${x.u.title}</td><td style="text-align:center;">${x.n}</td><td style="text-align:center;font-weight:700;">${x.m}</td><td style="text-align:center;">${x.f}</td><td style="text-align:center;">${x.e}</td></tr>`).join('')}<tr style="font-weight:800;"><td>Hospital wide</td><td style="text-align:center;">${S('n')}</td><td style="text-align:center;">${S('m')}</td><td style="text-align:center;">${S('f')}</td><td style="text-align:center;">${S('e')}</td></tr></tbody></table></div>`}
-function printEligible(){
- const ref=nsRef();const label=ref.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
- const th='style="text-align:left;border:1px solid #000;padding:5px 7px;background:#e5e5e5;"',td='style="border:1px solid #000;padding:5px 7px;"';
- let any=false;
- const body=UNITS.map(u=>{const all=DATA[u.id].ca;const hasSheet=all.some(r=>isWorking(r,ref));
-  const rows=all.filter(r=>isWorking(r,ref)&&eligibleOn(r.mandation,ref).ok).sort((a,b)=>(parseDate(a.mandation)||0)-(parseDate(b.mandation)||0));
-  rows.length&&(any=true);
-  const tb=rows.map((r,i)=>`<tr><td ${td}>${i+1}</td><td ${td}>${r.name}</td><td ${td}>${r.shift||''}</td><td ${td}>${r.phone?fmtPhone(r.phone):''}</td><td ${td}>${displayDate(r.mandation)}</td><td ${td} align="center">${r.mcount||0}</td><td ${td} align="center">${periodCount(r,ref)} / ${REFUSAL_LIMIT}</td></tr>`).join('');
-  return `<h3 style="margin:16px 0 4px;font-size:14px;">${u.title} — ${rows.length} eligible working</h3>`+(hasSheet?(rows.length?`<table style="border-collapse:collapse;width:100%;font-size:12px;"><thead><tr><th ${th}>#</th><th ${th}>CA</th><th ${th}>Shift start</th><th ${th}>Phone</th><th ${th}>Last Mandation</th><th ${th}>Mand.</th><th ${th}>Refusals</th></tr></thead><tbody>${tb}</tbody></table>`:'<div style="font-size:12px;">No eligible CAs working.</div>'):'<div style="font-size:12px;">No UKG sheet uploaded for this date.</div>')}).join('');
- const t=unitTotals(ref);const tot=t.reduce((s,x)=>s+x.m,0);
- document.getElementById('printSheet').innerHTML=`<div style="font-family:Arial,sans-serif;color:#000;"><h2 style="margin:0;">Eligible CAs Working — Mandation Order</h2><div style="font-size:13px;margin-bottom:4px;">${label} &nbsp;|&nbsp; Listed longest since last mandation first &nbsp;|&nbsp; 1 mandation per Sun–Sat week</div>${body}<div style="margin-top:14px;font-size:12px;border-top:1px solid #000;padding-top:6px;"><strong>Total mandations</strong> — ${t.map(x=>x.u.title+': '+x.m).join(' &nbsp; ')} &nbsp; <strong>Hospital wide: ${tot}</strong></div></div>`;
+function eligList(u,d,bi){return DATA[u.id].ca.filter(r=>{const a=r.sched&&r.sched[ymd(d)];return a&&a.includes(bi)&&eligibleOn(r.mandation,d).ok}).sort((a,b)=>(parseDate(a.mandation)||0)-(parseDate(b.mandation)||0))}
+function hasSheet(u,d){return DATA[u.id].ca.some(r=>isWorking(r,d))}
+function caLine(r,i,link){const ph=r.phone?(link?`<a href="tel:${String(r.phone).replace(/[^\d+]/g,'')}" style="color:var(--title);">${fmtPhone(r.phone)}</a>`:fmtPhone(r.phone)):'';return `${i+1}. <strong>${r.name}</strong>${ph?' &nbsp;'+ph:''} <span style="opacity:.7;font-size:90%;">&nbsp;last mand ${displayDate(r.mandation)} · ${r.mcount||0} mand · ${periodCount(r,new Date())}/${REFUSAL_LIMIT} ref</span>`}
+function printHTML(blocks,title,sub){
+ const th='style="text-align:left;border:1px solid #000;padding:5px 7px;background:#e5e5e5;vertical-align:top;"',td='style="border:1px solid #000;padding:5px 7px;vertical-align:top;font-size:12px;"';
+ const body=UNITS.map(u=>{
+  const rows=blocks.map(B=>{const ok=hasSheet(u,B.d);const l=eligList(u,B.d,B.i);return `<tr><td ${td} style="border:1px solid #000;padding:5px 7px;white-space:nowrap;font-size:12px;vertical-align:top;"><strong>${BLOCKS[B.i].n}</strong><br>${BLOCKS[B.i].t}<br><span style="font-size:11px;">${B.d.getMonth()+1}/${B.d.getDate()}</span></td><td ${td}>${ok?(l.length?l.map((r,i)=>caLine(r,i,false)).join('<br>'):'None eligible'):'No UKG sheet uploaded for '+ymd(B.d)}</td></tr>`}).join('');
+  return `<h3 style="margin:16px 0 4px;font-size:14px;page-break-after:avoid;">${u.title}</h3><table style="border-collapse:collapse;width:100%;"><thead><tr><th ${th} style="width:90px;">Hours</th><th ${th}>Eligible CAs scheduled — mandation order (longest since last mandation first)</th></tr></thead><tbody>${rows}</tbody></table>`}).join('');
+ const t=unitTotals(new Date());const tot=t.reduce((s,x)=>s+x.m,0);
+ document.getElementById('printSheet').innerHTML=`<div style="font-family:Arial,sans-serif;color:#000;"><h2 style="margin:0;">${title}</h2><div style="font-size:13px;margin-bottom:4px;">${sub} &nbsp;|&nbsp; 1 mandation per Sun–Sat week</div>${body}<div style="margin-top:14px;font-size:12px;border-top:1px solid #000;padding-top:6px;"><strong>Total mandations</strong> — ${t.map(x=>x.u.title+': '+x.m).join(' &nbsp; ')} &nbsp; <strong>Hospital wide: ${tot}</strong></div></div>`;
  document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
- setTimeout(()=>{try{window.print()}catch(e){}if(!window.matchMedia||!('onafterprint' in window))done()},50)}
+ setTimeout(()=>{try{window.print()}catch(e){}if(!('onafterprint' in window))done()},50)}
+function printEligible(){const ref=nsRef();printHTML(BLOCKS.map((b,i)=>({d:ref,i})),'Eligible CAs by Shift — Mandation Order',ref.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}
+function blockWindow(from,hours){const out=[];const lim=new Date(from.getTime()+hours*3600000);for(let dd=-1;dd<=2;dd++){const d=new Date(from.getFullYear(),from.getMonth(),from.getDate()+dd);BLOCKS.forEach((b,i)=>{const st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),b.sh,b.sm);const en=new Date(st.getTime()+b.len*3600000);if(en>from&&st<lim)out.push({d,i,st,en})})}return out.sort((a,b)=>a.st-b.st)}
+function renderSup(){
+ const now=new Date();const W=blockWindow(now,24);const fmt=x=>x.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});
+ document.getElementById('supClock').textContent='As of '+formatNow()+' — next 24 hours';
+ document.getElementById('supBody').innerHTML=W.map(B=>{const cur=B.st<=now;const cols=UNITS.map(u=>{const ok=hasSheet(u,B.d);const l=eligList(u,B.d,B.i);return `<div style="min-width:0;"><div style="font-weight:700;color:var(--title);font-size:12px;margin-bottom:3px;">${u.title} <span style="font-weight:600;color:var(--text-light);">(${ok?l.length+' eligible':'—'})</span></div>${ok?(l.length?l.map((r,i)=>`<div style="font-size:12px;padding:2px 0;border-bottom:1px solid var(--border);">${caLine(r,i,true)}</div>`).join(''):'<div style="font-size:11px;color:var(--text-light);">None eligible</div>'):`<div style="font-size:11px;color:#f6b95a;">No UKG sheet uploaded for ${ymd(B.d)}</div>`}</div>`}).join('');
+  return `<div class="section-wrap" style="margin-bottom:12px;${cur?'border-left:4px solid #5fd39a;':''}"><div class="section-label">${BLOCKS[B.i].n} · ${BLOCKS[B.i].t} · ${fmt(B.st)} → ${fmt(B.en)}${cur?' &nbsp;<span style="background:#14532d;color:#bbf7d0;border-radius:10px;padding:1px 8px;font-size:10px;">NOW</span>':''}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:6px 4px;">${cols}</div></div>`}).join('')}
+function printSup(){printHTML(blockWindow(new Date(),24).map(B=>({d:B.d,i:B.i})),'Supervisor — Eligible CAs, Next 24 Hours','As of '+formatNow())}
+setInterval(()=>{if(document.getElementById('supPanel').style.display==='block')renderSup()},60000);
 function setUnit(u){unit=u;document.getElementById('addPanel').classList.remove('show');renderAll()}
 const TYPEMAP={float:'Float',sitter:'Sitter',calloff:'Call Off',mandation:'Mandation',refusal:'Refusal',lpnca:'LPN as CA'};
 function addUpdate(g,name,f,uid){const D=DATA[uid||unit];const k=g+'Updates';D[k].unshift({name,type:TYPEMAP[f]||f,time:formatNowShort()});D[k]=D[k].slice(0,8);D.lastUpdated=formatNow()}
@@ -882,21 +901,22 @@ function submitNewEntry(){
  if(recordEvent({unit,role:r,name,type,date,dest:'',highPay:false,auth:''}))toggleAddPanel();
 }
 function setMode(m){
- const ns=m==='ns',lg=m==='log',em=m==='emails';
+ const ns=m==='ns',lg=m==='log',em=m==='emails',sp=m==='sup';document.getElementById('supPanel').style.display=sp?'block':'none';document.getElementById('btnSup').classList.toggle('active',sp);
  document.getElementById('nsPanel').style.display=ns?'block':'none';
  document.getElementById('logPanel').style.display=lg?'block':'none';
  document.getElementById('emailsPanel').style.display=em?'block':'none';
- document.querySelector('.page-wrap').style.display=(ns||lg||em)?'none':'';
- document.getElementById('unitBar').style.display=(ns||lg||em)?'none':'';
+ document.querySelector('.page-wrap').style.display=(ns||lg||em||sp)?'none':'';
+ document.getElementById('unitBar').style.display=(ns||lg||em||sp)?'none':'';
  document.getElementById('btnNS').classList.toggle('active',ns);
  document.getElementById('btnLog').classList.toggle('active',lg);
  document.getElementById('btnEm').classList.toggle('active',em);
  isAdmin=m==='admin';
  document.getElementById('btnAdmin').classList.toggle('active',isAdmin);
- document.getElementById('btnStaff').classList.toggle('active',!isAdmin&&!ns&&!lg&&!em);
+ document.getElementById('btnStaff').classList.toggle('active',!isAdmin&&!ns&&!lg&&!em&&!sp);
  document.getElementById('adminBanner').classList.toggle('show',isAdmin);
  document.body.classList.toggle('admin-mode',isAdmin);
  if(!isAdmin)document.getElementById('addPanel').classList.remove('show');
+ if(sp)renderSup();
  if(ns)nsToday();
  if(lg)initLog();
  if(em){renderContacts();document.getElementById('mgrEmails').value=MGR;document.getElementById('sldEmail').value=SLD}

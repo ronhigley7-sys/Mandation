@@ -615,9 +615,10 @@ function ukgApply(){
  const dt=out.date||(()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+'/'+n.getFullYear()})();
  const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.workDate===dt){r.workDate='';r.shift=''}});
  let added=0;
- out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ')});
+ const noAdd=unit==='3F';let miss=0;
+ out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ')});
  d.ca.sort((a,b)=>a.name.localeCompare(b.name));
- d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ '+out.ca.length+' CAs working '+dt+' loaded'+(added?' ('+added+' new)':''))}
+ d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ Shifts loaded for '+dt+': '+(out.ca.length-miss)+' CAs working'+(added?' ('+added+' new)':'')+(miss?' — '+miss+' not on the Float & Sitter roster, skipped':''))}
 const FIELD={Float:'float',Sitter:'sitter','Call Off':'calloff',Mandation:'mandation',Refusal:'refusal','LPN as CA':'lpnca'};
 function recordEvent(ev){
  const row=DATA[ev.unit][ev.role].find(x=>x.name===ev.name);
@@ -1000,6 +1001,7 @@ async function dashSync(manual){
   const H={};(hist||[]).forEach(e=>{if(e.role!=='CA'||!e.staff)return;const o=H[e.staff.toLowerCase()]=H[e.staff.toLowerCase()]||{m:[],r:[]};const p=String(e.date).split('-');if(p.length!==3)return;const d=(+p[1])+'/'+(+p[2])+'/'+p[0];if(e.assign==='Mandation')o.m.push(d);else if(e.assign==='Refused Mandation')o.r.push(d)});
   const D=DATA['3F'];const before=JSON.stringify(D.ca);const idx={};D.ca.forEach(r=>idx[r.name.toLowerCase()]=r);
   names.forEach(n=>{const k=n.toLowerCase();let r=idx[k];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};D.ca.push(r);idx[k]=r}});
+  const keep=new Set(names.map(n=>n.toLowerCase()));D.ca=D.ca.filter(r=>keep.has(r.name.toLowerCase())||r.mcount||r.rcount||r.mandation);
   D.ca.forEach(r=>{const k=r.name.toLowerCase();const h=H[k]||{m:[],r:[]};const c=bm[k]||{};
    const md=h.m.slice();if(c.mandation&&c.mandation!=='-')md.push(c.mandation);if(r.mandation&&r.mandation!=='-')md.push(r.mandation);
    md.sort((a,b)=>parseDate(b)-parseDate(a));r.mandation=md[0]||'';r.mcount=Math.max(r.mcount||0,h.m.length);

@@ -381,6 +381,7 @@ select,input[type=date],input[type=text],input[type=number],input[type=file]{bac
 select option:disabled{color:#6b7f98}
 select{min-width:0;max-width:100%}
 .section-wrap{overflow-x:auto}
+.mode-toggle{flex-wrap:wrap;justify-content:center}
 @media(max-width:640px){.topbar{height:auto;flex-wrap:wrap;padding:8px 12px;gap:8px}.topbar-right{flex-wrap:wrap;gap:8px}.unit-bar{padding:8px 12px}}
 .data-table,.update-panel,.admin-add-panel,.form-group input,.form-group select{background:var(--white)}
 .section-label,.update-type,.admin-add-title{color:var(--title)}
@@ -395,6 +396,7 @@ select{min-width:0;max-width:100%}
       <button class="mode-btn active" id="btnStaff" onclick="setMode('staff')">👁 Manager View</button>
       <button class="mode-btn" id="btnLog" onclick="setMode('log')">📝 Staff Log</button>
       <button class="mode-btn" id="btnNS" onclick="setMode('ns')">🏥 Nursing Services <span id="nsBadge" style="display:none;background:#e63946;color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:10px;"></span></button>
+      <button class="mode-btn" id="btnEm" onclick="setMode('emails')">✉ Emails</button>
       <button class="mode-btn" id="btnAdmin" onclick="setMode('admin')">✏ Admin</button>
     </div>
   </div>
@@ -419,10 +421,11 @@ select{min-width:0;max-width:100%}
     </div>
     <div class="add-btns"><button class="btn btn-primary" onclick="submitNewEntry()">✓ Save Entry</button><button class="btn btn-ghost" onclick="toggleAddPanel()">Cancel</button></div>
   </div>
+  <div id="periodStrip" style="margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-left:4px solid #2e7dd1;border-radius:6px;background:var(--white);font-size:12px;color:var(--text-mid);"></div>
   <div class="last-updated" id="lastUpdatedLabel"></div>
   <div class="board-grid">
     <div class="section-wrap"><div class="section-label">CA Staff</div>
-      <table class="data-table"><thead><tr><th>CA Staff</th><th>Last Call Off</th><th>Last Mandation</th><th>Last Refusal</th><th># Mandations</th><th># Refusals</th><th>Refusal Dates</th></tr></thead><tbody id="caBody"></tbody></table></div>
+      <table class="data-table"><thead><tr><th>CA Staff</th><th>Last Call Off</th><th>Last Mandation</th><th>Last Refusal</th><th># Mandations</th><th>Refusals (period)</th><th>Refusal Dates</th></tr></thead><tbody id="caBody"></tbody></table></div>
   </div>
   <div class="updates-grid">
     <div style="display:flex;align-items:center;justify-content:center;"><div style="text-align:center;color:var(--text-light);font-size:11px;" id="statsBlock"></div></div>
@@ -438,8 +441,6 @@ select{min-width:0;max-width:100%}
    </div>
    <div id="mlRows" style="margin-top:10px;"></div>
    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
-    <label style="font-size:12px;font-weight:600;">Additional recipients <span style="font-weight:400;color:var(--text-light)">(optional, comma separated — e.g. Nursing Services)</span></label>
-    <input type="text" id="mgrEmails" placeholder="manager@example.com, supervisor@example.com" oninput="mgrSave()" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:5px;font-size:12px;margin-top:4px;">
     <div id="mgrStatus" style="font-size:11px;margin-top:4px;"></div>
    </div>
    <div class="add-btns" style="margin-top:12px;"><button class="btn btn-primary" onclick="mlSubmit()">✓ Log mandations</button></div>
@@ -463,9 +464,22 @@ select{min-width:0;max-width:100%}
   <div style="font-size:13px;font-weight:700;color:var(--title);margin:16px 0 6px;">Recent submissions</div>
   <div id="lgRecent" style="background:var(--white);border:1px solid var(--border);border-radius:8px;"></div>
 </div>
+<div id="emailsPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;max-width:760px;margin:0 auto;">
+  <div style="font-size:16px;font-weight:700;color:var(--title);margin-bottom:10px;">Emails</div>
+  <div id="emailsContacts"></div>
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">
+   <div style="font-weight:700;color:var(--title);margin-bottom:4px;">✉ Service Line Director</div>
+   <div style="font-size:11px;color:var(--text-light);margin-bottom:8px;">Emailed when a CA's 3rd refusal falls in the same period (Jan 1 – May 31 or Jun 1 – Dec 31). Each CA is allowed 2 refusals per period.</div>
+   <input type="text" id="sldEmail" inputmode="email" placeholder="Service line director email" oninput="sldSave(this.value)" style="width:100%;padding:7px 9px;font-size:12px;">
+  </div>
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">
+   <div style="font-weight:700;color:var(--title);margin-bottom:4px;">✉ Additional recipients</div>
+   <div style="font-size:11px;color:var(--text-light);margin-bottom:8px;">Optional, comma separated — added to every refusal and call-off email (e.g. Nursing Services).</div>
+   <input type="text" id="mgrEmails" placeholder="name@example.com, name2@example.com" oninput="mgrSave()" style="width:100%;padding:7px 9px;font-size:12px;">
+  </div>
+</div>
 <div id="nsPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;">
   <div id="nsAlerts"></div>
-  <div id="nsContacts"></div>
   <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
     <div style="font-size:16px;font-weight:700;color:var(--title);">CA Mandation Eligibility</div>
     <label style="font-size:12px;color:var(--text-mid);">Date <input type="date" id="nsDate" onchange="renderNS()" style="padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;"></label>
@@ -529,17 +543,17 @@ function eligibleOn(last,ref){const d=parseDate(last);if(!d)return {ok:true};if(
 function nsToday(){document.getElementById('nsDate').value=todayISO();renderNS()}
 function rdLine(r){return (r.rdates&&r.rdates.length)?`<div style="font-size:10px;color:var(--redt);font-weight:600;">Refusals: ${r.rdates.join(', ')}</div>`:''}
 function renderNS(){
- renderAlertList();renderContacts();
+ renderAlertList();
  const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
  document.getElementById('nsBody').innerHTML=UNITS.map(u=>{
   const rows=DATA[u.id].ca.map(r=>({r,e:eligibleOn(r.mandation,ref)}));
   const ok=rows.filter(x=>x.e.ok).sort((a,b)=>(parseDate(a.r.mandation)||0)-(parseDate(b.r.mandation)||0));
   const no=rows.filter(x=>!x.e.ok);
-  const okH=ok.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td><td style="text-align:center;font-weight:700;${x.r.rcount?'color:var(--redt);':''}">${x.r.rcount||0}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
-  const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td><td style="text-align:center;font-weight:700;${x.r.rcount?'color:var(--redt);':''}">${x.r.rcount||0}</td></tr>`).join('');
+  const okH=ok.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
+  const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('');
   return `<div class="section-wrap"><div class="section-label">${u.title} — ${ok.length} eligible / ${rows.length} CAs</div>
-   <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>#&nbsp;Ref.</th></tr></thead><tbody>${okH}</tbody></table>
-   ${no.length?`<table class="data-table" style="margin-top:10px;"><thead><tr><th>Not eligible</th><th>Status</th><th>#&nbsp;Mand.</th><th>#&nbsp;Ref.</th></tr></thead><tbody>${noH}</tbody></table>`:''}</div>`}).join('');
+   <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${okH}</tbody></table>
+   ${no.length?`<table class="data-table" style="margin-top:10px;"><thead><tr><th>Not eligible</th><th>Status</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${noH}</tbody></table>`:''}</div>`}).join('');
 }
 let UKG={wb:null,rows:[],parsed:null};
 function ukgOpen(){document.getElementById('ukgUnit').textContent=UNITS.find(u=>u.id===unit).title;document.getElementById('ukgFile').value='';document.getElementById('ukgMap').style.display='none';document.getElementById('ukgApply').disabled=true;document.getElementById('ukgOverlay').style.display='flex'}
@@ -601,7 +615,7 @@ function recordEvent(ev){
  if(ev.role==='ca'&&ev.type==='Mandation'){const e=eligibleOn(row.mandation,ref);if(!e.ok){showToast('🚫 '+ev.name.split(',')[0]+' already mandated this week — not eligible until '+e.until);return false}}
  row[f]=(+p[1])+'/'+(+p[2])+'/'+p[0];
  if(ev.role==='ca'&&ev.type==='Mandation')row.mcount=(row.mcount||0)+1;
- if(ev.role==='ca'&&ev.type==='Refusal'){row.rcount=(row.rcount||0)+1;row.rdates=row.rdates||[];row.rdates.push(row.refusal);row.rdates.sort((a,b)=>parseDate(b)-parseDate(a));row.refusal=row.rdates[0];const al={id:Date.now()+Math.random(),unit:ev.unit,name:ev.name,date:(+p[1])+'/'+(+p[2])+'/'+p[0],time:formatNowShort(),rcount:row.rcount,ack:false,email:{state:'none'}};ALERTS.unshift(al);notifyRefusal(al,ev);showToast('🚨 MANDATION REFUSAL: '+ev.name+' ('+ev.unit+')')}
+ if(ev.role==='ca'&&ev.type==='Refusal'){row.rcount=(row.rcount||0)+1;row.rdates=row.rdates||[];row.rdates.push(row.refusal);row.rdates.sort((a,b)=>parseDate(b)-parseDate(a));row.refusal=row.rdates[0];const al={id:Date.now()+Math.random(),unit:ev.unit,name:ev.name,date:(+p[1])+'/'+(+p[2])+'/'+p[0],time:formatNowShort(),rcount:row.rcount,pc:periodCount(row,ref),period:periodOf(ref).label,over:periodCount(row,ref)>REFUSAL_LIMIT,ack:false,email:{state:'none'}};ALERTS.unshift(al);notifyRefusal(al,ev);if(al.over)notifySLD(al,ev);showToast(al.over?'🚨 LIMIT EXCEEDED: '+ev.name+' — Service Line Director notified':'🚨 MANDATION REFUSAL: '+ev.name+' ('+ev.unit+')')}
  else showToast('✓ Logged '+ev.type+' — '+ev.name.split(',')[0]);
  addUpdate(ev.role,ev.name,f,ev.unit);
  HIST.unshift(Object.assign({time:formatNowShort(),id:Date.now()+Math.random(),dateTxt:(+p[1])+'/'+(+p[2])+'/'+p[0]},ev));
@@ -616,7 +630,7 @@ function renderAlerts(){
  if(!un.length){b.style.display='none';return}
  const a=un[0];
  b.style.display='flex';
- b.innerHTML=`<span>🚨 CA MANDATION REFUSAL — ${a.name} · ${uTitle(a.unit)} · ${a.date}${un.length>1?` (+${un.length-1} more)`:''}</span><span style="display:flex;gap:8px;"><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="setMode('ns')">View</button><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="ackAll()">Acknowledge</button></span>`;
+ b.innerHTML=`<span>🚨 CA MANDATION REFUSAL — ${a.name} · ${uTitle(a.unit)} · ${a.date}${a.over?' · LIMIT EXCEEDED':''}${un.length>1?` (+${un.length-1} more)`:''}</span><span style="display:flex;gap:8px;"><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="setMode('ns')">View</button><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="ackAll()">Acknowledge</button></span>`;
  renderAlertList();
 }
 function ackAll(){ALERTS.forEach(a=>a.ack=true);renderAlerts();renderAlertList()}
@@ -628,7 +642,7 @@ function renderAlertList(){
   if(e.state==='sending')return '<span style="color:var(--amb);">✉ Sending…</span>';
   if(e.state==='failed')return '<span style="color:var(--redt);font-weight:700;">✉ Email failed'+(e.err?' ('+String(e.err).replace(/</g,'&lt;').slice(0,80)+')':'')+'</span>';
   return '<span style="color:var(--redt);font-weight:700;">✉ Not emailed — add manager email</span>'};
- el.innerHTML=ALERTS.length?`<div style="background:var(--white);border:2px solid #e63946;border-radius:8px;padding:10px 12px;margin-bottom:14px;"><div style="font-weight:700;color:var(--redt);margin-bottom:6px;">🚨 Mandation Refusals</div>`+ALERTS.map(a=>`<div style="font-size:12px;padding:5px 0;border-bottom:1px dashed var(--border);"><div style="display:flex;justify-content:space-between;gap:8px;"><span>${a.ack?'':'<strong style="color:#e63946;">NEW</strong> '}${a.name} — ${uTitle(a.unit)} — ${a.date} <span style="color:var(--text-light)">(refusal #${a.rcount})</span></span><span style="color:var(--text-light);white-space:nowrap;">${a.time}</span></div><div style="margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${st(a)}<button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="resendAlert('${a.id}')">Send email</button><button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="copyAlert('${a.id}')">Copy text</button></div></div>`).join('')+`</div>`:'';
+ el.innerHTML=ALERTS.length?`<div style="background:var(--white);border:2px solid #e63946;border-radius:8px;padding:10px 12px;margin-bottom:14px;"><div style="font-weight:700;color:var(--redt);margin-bottom:6px;">🚨 Mandation Refusals</div>`+ALERTS.map(a=>`<div style="font-size:12px;padding:5px 0;border-bottom:1px dashed var(--border);"><div style="display:flex;justify-content:space-between;gap:8px;"><span>${a.ack?'':'<strong style="color:#e63946;">NEW</strong> '}${a.name} — ${uTitle(a.unit)} — ${a.date} <span style="color:var(--text-light)">(${a.pc!=null?a.pc+' of '+REFUSAL_LIMIT+' this period':'refusal #'+a.rcount})</span>${a.over?' <strong style="color:var(--redt)">LIMIT EXCEEDED</strong>':''}</span><span style="color:var(--text-light);white-space:nowrap;">${a.time}</span></div><div style="margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${st(a)}${a.over?sldSt(a):''}<button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="resendAlert('${a.id}')">Send email</button><button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="copyAlert('${a.id}')">Copy text</button></div></div>`).join('')+`</div>`:'';
 }
 function initLog(){mlInit();
  const us=document.getElementById('lgUnit');if(!us.options.length)us.innerHTML=UNITS.map(u=>`<option value="${u.id}">${u.title}</option>`).join('');
@@ -663,10 +677,10 @@ const okMail=x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x);
 function recipientsFor(unit){const c=CONTACTS[unit]||{};const r=[c.mgr,c.am].map(x=>(x||'').trim()).filter(okMail).concat(mgrList());return r.filter((x,i)=>r.indexOf(x)===i)}
 function contactSave(u,k,v){CONTACTS[u][k]=v;try{localStorage.setItem('fsb_contacts',JSON.stringify(CONTACTS))}catch(e){}mgrStatus();lgMailStatus()}
 function renderContacts(){
- const el=document.getElementById('nsContacts');if(!el)return;
+ const el=document.getElementById('emailsContacts');if(!el)return;
  el.innerHTML=`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;"><div style="font-weight:700;color:var(--title);margin-bottom:4px;">✉ Unit management emails</div><div style="font-size:11px;color:var(--text-light);margin-bottom:8px;">Refusals and call-offs for a unit are emailed to that unit's manager and assistant manager.</div>`+UNITS.map(u=>`<div style="margin-bottom:10px;"><strong style="font-size:12px;display:block;margin-bottom:4px;">${u.title}</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;"><input type="text" inputmode="email" placeholder="Manager email" value="${(CONTACTS[u.id].mgr||'').replace(/"/g,'&quot;')}" oninput="contactSave('${u.id}','mgr',this.value)" style="padding:6px 8px;font-size:12px;"><input type="text" inputmode="email" placeholder="Assistant manager email" value="${(CONTACTS[u.id].am||'').replace(/"/g,'&quot;')}" oninput="contactSave('${u.id}','am',this.value)" style="padding:6px 8px;font-size:12px;"></div></div>`).join('')+`</div>`;
 }
-function statusHtml(unit){const r=recipientsFor(unit);return r.length?`<span style="color:var(--grn)">✓ Emails go to: ${r.join(', ')}</span>`:`<span style="color:var(--amb)">⚠ No emails set for ${uTitle(unit)} — add the manager and assistant manager on the Nursing Services tab.</span>`}
+function statusHtml(unit){const r=recipientsFor(unit);return r.length?`<span style="color:var(--grn)">✓ Emails go to: ${r.join(', ')}</span>`:`<span style="color:var(--amb)">⚠ No emails set for ${uTitle(unit)} — add the manager and assistant manager on the Emails tab.</span>`}
 function mgrStatus(){const e=document.getElementById('mgrStatus');if(!e)return;e.innerHTML=statusHtml(document.getElementById('mlUnit').value||'5D')}
 function lgMailStatus(){const e=document.getElementById('lgMailStatus');if(!e)return;e.innerHTML=statusHtml(document.getElementById('lgUnit').value||'5D')}
 async function deliver(to,subject,body){
@@ -765,16 +779,42 @@ function mlSubmit(){
  const ref=rows.filter(r=>r.o==='Refused').length;
  m.innerHTML=`<span style="color:var(--grn)">✓ Logged ${ok} of ${rows.length}.</span>`+(ref?` <span style="color:var(--redt)">🚨 ${ref} refusal${ref>1?'s':''} — ${mgrList().length?'emailing managers':'add manager email to send alerts'}.</span>`:'');
 }
+const REFUSAL_LIMIT=2;
+function periodOf(d){const y=d.getFullYear();return d.getMonth()<5?{s:new Date(y,0,1),e:new Date(y,4,31),label:'Jan 1 – May 31, '+y}:{s:new Date(y,5,1),e:new Date(y,11,31),label:'Jun 1 – Dec 31, '+y}}
+function periodCount(r,ref){const p=periodOf(ref);return (r.rdates||[]).filter(x=>{const d=parseDate(x);return d&&d>=p.s&&d<=p.e}).length}
+function rcell(r,ref){const n=periodCount(r,ref);const over=n>REFUSAL_LIMIT;return `<td style="text-align:center;font-weight:700;${n?'color:var(--redt);':''}">${n} / ${REFUSAL_LIMIT}${over?'<div style="font-size:9px;background:#fee2e2;color:#9f1d1d;border-radius:8px;padding:1px 6px;margin-top:2px;">OVER LIMIT</div>':''}</td>`}
+function renderPeriod(){const e=document.getElementById('periodStrip');if(!e)return;e.innerHTML='<strong>Refusal period:</strong> '+periodOf(new Date()).label+' · each CA may refuse <strong>'+REFUSAL_LIMIT+'</strong> mandations per period · the 3rd refusal notifies the Service Line Director'}
+let SLD='';try{SLD=localStorage.getItem('fsb_sld')||''}catch(e){}
+function sldSave(v){SLD=v;try{localStorage.setItem('fsb_sld',SLD)}catch(e){}}
+function sldRecipients(){return SLD.split(/[,;\s]+/).map(x=>x.trim()).filter(okMail)}
+function mailFail(e,to,s,b){return {state:'failed',err:(e&&e.message)||e}}
+async function notifySLD(a,ev){
+ const to=sldRecipients();
+ if(!to.length){a.sld={state:'none'};renderAlertList();return}
+ a.sld={state:'sending'};renderAlertList();
+ const row=DATA[a.unit].ca.find(x=>x.name===a.name)||{};
+ const subject='CA mandation refusal limit exceeded — '+uTitle(a.unit)+' — '+a.name+' — '+a.date;
+ const body='A CA has exceeded the allowed mandation refusals for the period.'+NL+NL+'Unit: '+uTitle(a.unit)+NL+'CA: '+a.name+NL+'Refusal date: '+a.date+NL+'Period: '+a.period+NL+'Refusals this period: '+a.pc+' (limit '+REFUSAL_LIMIT+')'+NL+'All refusal dates on record: '+((row.rdates||[]).join(', '))+NL+NL+'Sent from the Mandation board.';
+ try{await deliver(to,subject,body);a.sld={state:'sent'}}catch(e){a.sld=mailFail(e,to,subject,body)}
+ renderAlertList();if(typeof persist==='function')persist();
+}
+function resendSLD(id){const a=findAlert(id);if(a)notifySLD(a,null)}
+function sldSt(a){const e=a.sld||{state:'none'};
+ if(e.state==='sent')return '<span style="color:var(--grn);font-weight:700;">✉ Service Line Director emailed</span>';
+ if(e.state==='sending')return '<span style="color:var(--amb)">✉ Emailing Service Line Director…</span>';
+ if(e.state==='manual')return '<a href="'+e.href+'" style="color:var(--title);font-weight:700;">✉ Open email to Service Line Director</a>';
+ const t=e.state==='failed'?'✉ Service Line Director email failed':'✉ Service Line Director not emailed — add address on Emails tab';
+ return '<span style="color:var(--redt);font-weight:700;">'+t+'</span> <button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" data-id="'+a.id+'" onclick="resendSLD(this.dataset.id)">Send</button>'}
 function cell(g,i,f,v){return `<td class="date-cell editable-cell" onclick="editCell('${g}',${i},'${f}',this)">${displayDate(v)}</td>`}
 function renderAll(){
  const d=data();
  document.getElementById('boardTitle').textContent=UNITS.find(u=>u.id===unit).title+' – Float & Sitter Board';
  document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const b=u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
-  return `<tr><td>${r.name}${b}</td>${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td><td style="text-align:center;font-weight:700;${r.rcount?'color:var(--redt);':''}">${r.rcount||0}</td><td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
+  return `<tr><td>${r.name}${b}</td>${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
  ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
  const all=d.ca;
  document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
- document.getElementById('lastUpdatedLabel').textContent='Last Updated: '+d.lastUpdated;
+ document.getElementById('lastUpdatedLabel').textContent='Last Updated: '+d.lastUpdated;renderPeriod();
  document.getElementById('unitBar').innerHTML=UNITS.map(u=>`<button class="unit-btn ${u.id===unit?'active':''}" onclick="setUnit('${u.id}')">${u.title}</button>`).join('')+`<button class="unit-btn" style="margin-left:auto;background:#fff4d6;border-color:#f0d58a;color:#7a5600;" onclick="ukgOpen()">📥 Upload UKG Sheet</button>`;
 }
 function setUnit(u){unit=u;document.getElementById('addPanel').classList.remove('show');renderAll()}
@@ -798,21 +838,24 @@ function submitNewEntry(){
  if(recordEvent({unit,role:r,name,type,date,dest:'',highPay:false,auth:''}))toggleAddPanel();
 }
 function setMode(m){
- const ns=m==='ns',lg=m==='log';
+ const ns=m==='ns',lg=m==='log',em=m==='emails';
  document.getElementById('nsPanel').style.display=ns?'block':'none';
  document.getElementById('logPanel').style.display=lg?'block':'none';
- document.querySelector('.page-wrap').style.display=(ns||lg)?'none':'';
- document.getElementById('unitBar').style.display=(ns||lg)?'none':'';
+ document.getElementById('emailsPanel').style.display=em?'block':'none';
+ document.querySelector('.page-wrap').style.display=(ns||lg||em)?'none':'';
+ document.getElementById('unitBar').style.display=(ns||lg||em)?'none':'';
  document.getElementById('btnNS').classList.toggle('active',ns);
  document.getElementById('btnLog').classList.toggle('active',lg);
+ document.getElementById('btnEm').classList.toggle('active',em);
  isAdmin=m==='admin';
  document.getElementById('btnAdmin').classList.toggle('active',isAdmin);
- document.getElementById('btnStaff').classList.toggle('active',!isAdmin&&!ns&&!lg);
+ document.getElementById('btnStaff').classList.toggle('active',!isAdmin&&!ns&&!lg&&!em);
  document.getElementById('adminBanner').classList.toggle('show',isAdmin);
  document.body.classList.toggle('admin-mode',isAdmin);
  if(!isAdmin)document.getElementById('addPanel').classList.remove('show');
  if(ns)nsToday();
  if(lg)initLog();
+ if(em){renderContacts();document.getElementById('mgrEmails').value=MGR;document.getElementById('sldEmail').value=SLD}
 }
 function updateClock(){document.getElementById('clockDisplay').textContent=formatNow()}
 setInterval(updateClock,30000);updateClock();renderAll();renderAlerts();
@@ -834,9 +877,9 @@ function mailFail(e,to,subject,body){
  if(e&&e.code==='no_mcp')return {state:'manual',href:('mailto:'+to.join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)).replace(/&/g,'&amp;')};
  return {state:'failed',err:(e&&e.message)||e};
 }
-function keepEmail(x){const o=Object.assign({},x);if(!(o.email&&(o.email.state==='sent'||o.email.state==='manual')))delete o.email;return o}
+function keepEmail(x){const o=Object.assign({},x);const ok=e=>e&&(e.state==='sent'||e.state==='manual');if(!ok(o.email))delete o.email;if(!ok(o.sld))delete o.sld;return o}
 function snapshot(){
- return {v:1,sample:SAMPLE,DATA:DATA,HIST:HIST.slice(0,200).map(keepEmail),ALERTS:ALERTS.slice(0,100).map(keepEmail),MANDLOG:MANDLOG.slice(-500),CONTACTS:CONTACTS,MGR:MGR};
+ return {v:1,sample:SAMPLE,DATA:DATA,HIST:HIST.slice(0,200).map(keepEmail),ALERTS:ALERTS.slice(0,100).map(keepEmail),MANDLOG:MANDLOG.slice(-500),CONTACTS:CONTACTS,MGR:MGR,SLD:SLD};
 }
 function applySnapshot(o){
  if(!o||!o.DATA)return;
@@ -845,8 +888,8 @@ function applySnapshot(o){
  ALERTS.length=0;(o.ALERTS||[]).forEach(x=>ALERTS.push(x));
  MANDLOG.length=0;(o.MANDLOG||[]).forEach(x=>MANDLOG.push(x));
  if(o.CONTACTS)Object.keys(CONTACTS).forEach(u=>{if(o.CONTACTS[u])Object.assign(CONTACTS[u],o.CONTACTS[u])});
- MGR=o.MGR||'';SAMPLE=!!o.sample;
- const me=document.getElementById('mgrEmails');if(me)me.value=MGR;
+ MGR=o.MGR||'';SLD=o.SLD||'';SAMPLE=!!o.sample;
+ const me=document.getElementById('mgrEmails');if(me)me.value=MGR;const sl=document.getElementById('sldEmail');if(sl)sl.value=SLD;
  renderAll();renderAlerts();mgrStatus();lgMailStatus();
  if(document.getElementById('nsPanel').style.display!=='none')renderNS();
  if(document.getElementById('logPanel').style.display!=='none'){mlFill();renderRecent()}
@@ -894,7 +937,7 @@ renderAll=function(){
 };
 
 // ================= persist after every change =================
-['recordEvent','ukgApply','contactSave','mgrSave','ackAll','loadSample'].forEach(function(n){
+['recordEvent','ukgApply','contactSave','mgrSave','sldSave','ackAll','loadSample'].forEach(function(n){
  const f=window[n];
  window[n]=function(){const r=f.apply(this,arguments);persist();return r};
 });

@@ -974,8 +974,9 @@ const _renderAll=renderAll;
 renderAll=function(){
  _renderAll();
  const f=document.getElementById('demoFlag');if(f)f.style.display=SAMPLE?'':'none';
+ if(unit==='3F'){const b=document.getElementById('unitBar');if(b)b.insertAdjacentHTML('beforeend','<button class="unit-btn" style="background:#0f3d2e;border-color:#1f7a5a;color:#bbf7d0;" onclick="dashSync(true)" title="Pulls CA names, phones and mandation/refusal history from the 3B/3C Float &amp; Sitter Log">🔄 Sync from Float &amp; Sitter Log</button>')}
  if(!data().ca.length){
-  document.getElementById('caBody').innerHTML='<tr><td colspan="8" style="padding:18px;text-align:center;white-space:normal;color:var(--text-light);">No CAs on this unit yet — click <strong>Upload UKG Sheet</strong> (top right) to load the roster. <button class="btn btn-ghost" style="flex:none;padding:3px 12px;font-size:11px;margin-left:8px;" onclick="loadSample()">Load sample data</button></td></tr>';
+  document.getElementById('caBody').innerHTML='<tr><td colspan="9" style="padding:18px;text-align:center;white-space:normal;color:var(--text-light);">No CAs on this unit yet — click <strong>Upload UKG Sheet</strong> (top right) to load the roster. <button class="btn btn-ghost" style="flex:none;padding:3px 12px;font-size:11px;margin-left:8px;" onclick="loadSample()">Load sample data</button></td></tr>';
  }
 };
 
@@ -985,8 +986,36 @@ renderAll=function(){
  window[n]=function(){const r=f.apply(this,arguments);persist();return r};
 });
 
+// ================= 3B/3C: link to the Float & Sitter Log (read-only) =================
+async function dashSync(manual){
+ try{
+  const g=k=>fetch(SB_URL+'/rest/v1/tracker_state?key=eq.'+k+'&select=value',{headers:SB_HEADERS}).then(r=>r.ok?r.json():[]).then(a=>a[0]&&a[0].value?JSON.parse(a[0].value):null);
+  const R=await Promise.all([g('float_board'),g('float_history'),g('float_roster'),g('app_state')]);
+  const board=R[0],hist=R[1],roster=R[2],app=R[3];
+  if(!board||!board.ca){if(manual)showToast('⚠ Float & Sitter Log data not found');return}
+  const phones=(app&&app.phones)||{};const pl={};Object.keys(phones).forEach(k=>pl[k.toLowerCase()]=phones[k]);
+  const bm={};board.ca.forEach(c=>bm[c.name.toLowerCase()]=c);
+  let names=(roster||[]).filter(x=>x.role==='CA'&&(!x.status||x.status==='active')).map(x=>x.name);
+  if(!names.length)names=board.ca.map(c=>c.name);
+  const H={};(hist||[]).forEach(e=>{if(e.role!=='CA'||!e.staff)return;const o=H[e.staff.toLowerCase()]=H[e.staff.toLowerCase()]||{m:[],r:[]};const p=String(e.date).split('-');if(p.length!==3)return;const d=(+p[1])+'/'+(+p[2])+'/'+p[0];if(e.assign==='Mandation')o.m.push(d);else if(e.assign==='Refused Mandation')o.r.push(d)});
+  const D=DATA['3F'];const before=JSON.stringify(D.ca);const idx={};D.ca.forEach(r=>idx[r.name.toLowerCase()]=r);
+  names.forEach(n=>{const k=n.toLowerCase();let r=idx[k];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};D.ca.push(r);idx[k]=r}});
+  D.ca.forEach(r=>{const k=r.name.toLowerCase();const h=H[k]||{m:[],r:[]};const c=bm[k]||{};
+   const md=h.m.slice();if(c.mandation&&c.mandation!=='-')md.push(c.mandation);if(r.mandation&&r.mandation!=='-')md.push(r.mandation);
+   md.sort((a,b)=>parseDate(b)-parseDate(a));r.mandation=md[0]||'';r.mcount=Math.max(r.mcount||0,h.m.length);
+   const rd=new Set((r.rdates||[]).filter(Boolean));h.r.forEach(d=>rd.add(d));if(c.refusal&&c.refusal!=='-')rd.add(c.refusal);
+   r.rdates=Array.from(rd).sort((a,b)=>parseDate(b)-parseDate(a));r.rcount=Math.max(r.rcount||0,r.rdates.length);r.refusal=r.rdates[0]||'';
+   const ph=pl[k];if(ph)r.phone=fmtPhone(ph)});
+  D.ca.sort((a,b)=>a.name.localeCompare(b.name));
+  const changed=JSON.stringify(D.ca)!==before;
+  if(changed){D.lastUpdated=formatNow();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();persist()}
+  if(manual)showToast('✓ 3rd Floor synced: '+D.ca.length+' CAs'+(changed?'':' (no changes)'));
+ }catch(e){if(manual)showToast('⚠ Could not reach the Float & Sitter Log')}
+}
+
 sbBadge('loading');
 renderAll();
-sbPull(true);
+sbPull(true).then(function(){dashSync(false)});
+setInterval(function(){dashSync(false)},300000);
 setInterval(function(){sbPull(false)},30000);
 </script></body></html>

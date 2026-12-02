@@ -386,6 +386,8 @@ select{min-width:0;max-width:100%}
 .data-table,.update-panel,.admin-add-panel,.form-group input,.form-group select{background:var(--white)}
 .section-label,.update-type,.admin-add-title{color:var(--title)}
 .admin-banner{background:#2a2a1a;border-color:#8a6d1a;color:#ffd98a}
+#printSheet{display:none}
+@media print{body.printing>*:not(#printSheet){display:none!important}body.printing{background:#fff!important}body.printing #printSheet{display:block!important;padding:10px}}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body>
 <div class="topbar">
   <div class="topbar-title" id="boardTitle">Float &amp; Sitter Board</div>
@@ -479,14 +481,17 @@ select{min-width:0;max-width:100%}
    <input type="text" id="mgrEmails" placeholder="name@example.com, name2@example.com" oninput="mgrSave()" style="width:100%;padding:7px 9px;font-size:12px;">
   </div>
 </div>
+<div id="printSheet"></div>
 <div id="nsPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;">
   <div id="nsAlerts"></div>
   <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
     <div style="font-size:16px;font-weight:700;color:var(--title);">CA Mandation Eligibility</div>
     <label style="font-size:12px;color:var(--text-mid);">Date <input type="date" id="nsDate" onchange="renderNS()" style="padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;"></label>
     <button class="btn btn-ghost" style="flex:none;padding:5px 12px;font-size:11px;" onclick="nsToday()">Today</button>
+    <button class="btn btn-primary" style="flex:none;padding:5px 14px;font-size:11px;" onclick="printEligible()">🖨 Print eligible CAs working</button>
   </div>
   <div style="font-size:11px;color:var(--text-light);margin-bottom:12px;">A CA can be mandated once per calendar week (Sun–Sat). Eligible CAs are listed longest-since-last-mandation first. Refusals do not make a CA ineligible.</div>
+  <div id="nsTotals"></div>
   <div id="nsBody" class="board-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"></div>
 </div>
 <div id="ukgOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;padding:14px;">
@@ -545,12 +550,13 @@ function nsToday(){document.getElementById('nsDate').value=todayISO();renderNS()
 function rdLine(r){return (r.rdates&&r.rdates.length)?`<div style="font-size:10px;color:var(--redt);font-weight:600;">Refusals: ${r.rdates.join(', ')}</div>`:''}
 function renderNS(){
  renderAlertList();
+ renderTotals();
  const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
  document.getElementById('nsBody').innerHTML=UNITS.map(u=>{
   const rows=DATA[u.id].ca.map(r=>({r,e:eligibleOn(r.mandation,ref)}));
   const ok=rows.filter(x=>x.e.ok).sort((a,b)=>(parseDate(a.r.mandation)||0)-(parseDate(b.r.mandation)||0));
   const no=rows.filter(x=>!x.e.ok);
-  const okH=ok.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
+  const okH=ok.map(x=>`<tr><td>${x.r.name}${isWorking(x.r,ref)?` <span style="background:#14532d;color:#bbf7d0;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">working ${x.r.shift||''}</span>`:''}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
   const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td>${rcell(x.r,ref)}</tr>`).join('');
   return `<div class="section-wrap"><div class="section-label">${u.title} — ${ok.length} eligible / ${rows.length} CAs</div>
    <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>Ref.&nbsp;(period)</th></tr></thead><tbody>${okH}</tbody></table>
@@ -591,11 +597,13 @@ function ukgPreview(){
  const h=(+document.getElementById('ukgHdr').value||1)-1;
  const nc=+document.getElementById('ukgName').value,rc=+document.getElementById('ukgRole').value;
  const out={ca:[]};let skipped=0,seen={};
- const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}ec.push([i,j])}});
+ const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}let s=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/start/i.test(H[k])){s=k;break}}ec.push([i,j,s])}});
+ out.shifts={};out.date='';UKG.rows.slice(0,h+1).forEach(r=>r.forEach(c=>{const m=String(c).match(/Date:\s*\w*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)out.date=(+m[1])+'/'+(+m[2])+'/'+m[3]}));
  const pairs=ec.length>1?ec:[[nc,rc]];
  UKG.rows.slice(h+1).forEach(r=>pairs.forEach(pr=>{const nm=ukgName(r[pr[0]]);if(!nm||/^(total|unit|department)/i.test(nm))return;
   const role=pr[1]>=0?ukgRole(r[pr[1]]):null;
   if(!role){skipped++;return}
+  if(pr[2]>=0&&String(r[pr[2]]).trim()){const a=out.shifts[nm]=out.shifts[nm]||[];const s=String(r[pr[2]]).trim();if(!a.includes(s))a.push(s)}
   const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)}));
  UKG.parsed=out;
  const tot=out.ca.length;
@@ -604,12 +612,12 @@ function ukgPreview(){
 }
 function ukgApply(){
  const d=data(),out=UKG.parsed;if(!out)return;
- ['ca'].forEach(g=>{
-  const old={};d[g].forEach(r=>old[r.name.toLowerCase()]=r);
-  d[g]=out[g].map(n=>old[n.toLowerCase()]||{name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]});
- });
- d.lastUpdated=formatNow();ukgClose();renderAll();showToast('✓ Roster loaded from UKG sheet');
-}
+ const dt=out.date||(()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+'/'+n.getFullYear()})();
+ const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.workDate===dt){r.workDate='';r.shift=''}});
+ let added=0;
+ out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ')});
+ d.ca.sort((a,b)=>a.name.localeCompare(b.name));
+ d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ '+out.ca.length+' CAs working '+dt+' loaded'+(added?' ('+added+' new)':''))}
 const FIELD={Float:'float',Sitter:'sitter','Call Off':'calloff',Mandation:'mandation',Refusal:'refusal','LPN as CA':'lpnca'};
 function recordEvent(ev){
  const row=DATA[ev.unit][ev.role].find(x=>x.name===ev.name);
@@ -816,7 +824,7 @@ function renderAll(){
   return `<tr><td>${r.name}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
  ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
  const all=d.ca;
- document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
+ document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-bottom:4px;">Total mandations (unit): <strong>${d.ca.reduce((s,r)=>s+(r.mcount||0),0)}</strong></div><div style="margin-bottom:4px;">Total mandations (hospital wide): <strong>${UNITS.reduce((s,u)=>s+DATA[u.id].ca.reduce((a,r)=>a+(r.mcount||0),0),0)}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
  document.getElementById('lastUpdatedLabel').textContent='Last Updated: '+d.lastUpdated;renderPeriod();
  document.getElementById('unitBar').innerHTML=UNITS.map(u=>`<button class="unit-btn ${u.id===unit?'active':''}" onclick="setUnit('${u.id}')">${u.title}</button>`).join('')+`<button class="unit-btn" style="margin-left:auto;background:#fff4d6;border-color:#f0d58a;color:#7a5600;" onclick="ukgOpen()">📥 Upload UKG Sheet</button>`;
 }
@@ -832,6 +840,26 @@ function phImport(){const t=prompt('Paste one CA per line: Last, First  phone\n(
   const nm=ukgName(m[1].replace(/[,;\t]+$/,'')).toLowerCase();const r=rows.find(x=>x.name.toLowerCase()===nm||x.name.toLowerCase()===m[1].trim().toLowerCase());
   if(r){r.phone=fmtPhone(m[2]);ok++}else miss.push(l)});
  data().lastUpdated=formatNow();renderAll();if(typeof persist==='function')persist();showToast('✓ '+ok+' phone numbers saved'+(miss.length?' — '+miss.length+' not matched':''))}
+
+function ymd(ref){return (ref.getMonth()+1)+'/'+ref.getDate()+'/'+ref.getFullYear()}
+function isWorking(r,ref){return r.workDate===ymd(ref)}
+function nsRef(){const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function unitTotals(ref){return UNITS.map(u=>{const c=DATA[u.id].ca;return {u,n:c.length,m:c.reduce((s,r)=>s+(r.mcount||0),0),f:c.reduce((s,r)=>s+periodCount(r,ref),0),e:c.filter(r=>eligibleOn(r.mandation,ref).ok).length}})}
+function renderTotals(){const ref=nsRef();const t=unitTotals(ref);const S=k=>t.reduce((s,x)=>s+x[k],0);
+ document.getElementById('nsTotals').innerHTML=`<div class="section-wrap" style="margin-bottom:14px;"><div class="section-label">Mandation Totals — by unit &amp; hospital wide</div><table class="data-table"><thead><tr><th>Unit</th><th>CAs</th><th>Total Mandations</th><th>Refusals (period)</th><th>Eligible on date</th></tr></thead><tbody>${t.map(x=>`<tr><td>${x.u.title}</td><td style="text-align:center;">${x.n}</td><td style="text-align:center;font-weight:700;">${x.m}</td><td style="text-align:center;">${x.f}</td><td style="text-align:center;">${x.e}</td></tr>`).join('')}<tr style="font-weight:800;"><td>Hospital wide</td><td style="text-align:center;">${S('n')}</td><td style="text-align:center;">${S('m')}</td><td style="text-align:center;">${S('f')}</td><td style="text-align:center;">${S('e')}</td></tr></tbody></table></div>`}
+function printEligible(){
+ const ref=nsRef();const label=ref.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+ const th='style="text-align:left;border:1px solid #000;padding:5px 7px;background:#e5e5e5;"',td='style="border:1px solid #000;padding:5px 7px;"';
+ let any=false;
+ const body=UNITS.map(u=>{const all=DATA[u.id].ca;const hasSheet=all.some(r=>isWorking(r,ref));
+  const rows=all.filter(r=>isWorking(r,ref)&&eligibleOn(r.mandation,ref).ok).sort((a,b)=>(parseDate(a.mandation)||0)-(parseDate(b.mandation)||0));
+  rows.length&&(any=true);
+  const tb=rows.map((r,i)=>`<tr><td ${td}>${i+1}</td><td ${td}>${r.name}</td><td ${td}>${r.shift||''}</td><td ${td}>${r.phone?fmtPhone(r.phone):''}</td><td ${td}>${displayDate(r.mandation)}</td><td ${td} align="center">${r.mcount||0}</td><td ${td} align="center">${periodCount(r,ref)} / ${REFUSAL_LIMIT}</td></tr>`).join('');
+  return `<h3 style="margin:16px 0 4px;font-size:14px;">${u.title} — ${rows.length} eligible working</h3>`+(hasSheet?(rows.length?`<table style="border-collapse:collapse;width:100%;font-size:12px;"><thead><tr><th ${th}>#</th><th ${th}>CA</th><th ${th}>Shift start</th><th ${th}>Phone</th><th ${th}>Last Mandation</th><th ${th}>Mand.</th><th ${th}>Refusals</th></tr></thead><tbody>${tb}</tbody></table>`:'<div style="font-size:12px;">No eligible CAs working.</div>'):'<div style="font-size:12px;">No UKG sheet uploaded for this date.</div>')}).join('');
+ const t=unitTotals(ref);const tot=t.reduce((s,x)=>s+x.m,0);
+ document.getElementById('printSheet').innerHTML=`<div style="font-family:Arial,sans-serif;color:#000;"><h2 style="margin:0;">Eligible CAs Working — Mandation Order</h2><div style="font-size:13px;margin-bottom:4px;">${label} &nbsp;|&nbsp; Listed longest since last mandation first &nbsp;|&nbsp; 1 mandation per Sun–Sat week</div>${body}<div style="margin-top:14px;font-size:12px;border-top:1px solid #000;padding-top:6px;"><strong>Total mandations</strong> — ${t.map(x=>x.u.title+': '+x.m).join(' &nbsp; ')} &nbsp; <strong>Hospital wide: ${tot}</strong></div></div>`;
+ document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+ setTimeout(()=>{try{window.print()}catch(e){}if(!window.matchMedia||!('onafterprint' in window))done()},50)}
 function setUnit(u){unit=u;document.getElementById('addPanel').classList.remove('show');renderAll()}
 const TYPEMAP={float:'Float',sitter:'Sitter',calloff:'Call Off',mandation:'Mandation',refusal:'Refusal',lpnca:'LPN as CA'};
 function addUpdate(g,name,f,uid){const D=DATA[uid||unit];const k=g+'Updates';D[k].unshift({name,type:TYPEMAP[f]||f,time:formatNowShort()});D[k]=D[k].slice(0,8);D.lastUpdated=formatNow()}

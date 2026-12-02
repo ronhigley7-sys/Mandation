@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mandation Board – 5D / 4D / 4C / 3rd Floor</title>
+<title>Mandation Board – 5D / 4D / 4B / 3rd Floor</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -511,7 +511,7 @@ select{min-width:0;max-width:100%}
 </div>
 <div class="toast" id="toast"></div>
 <script>
-const UNITS=[{id:'5D',title:'5D'},{id:'4D',title:'4D'},{id:'4C',title:'4C'},{id:'3F',title:'3rd Floor (3B/3C)'}];
+const UNITS=[{id:'5D',title:'5D'},{id:'4D',title:'4D'},{id:'4B',title:'4B'},{id:'3F',title:'3rd Floor (3B/3C)'}];
 const FIRST=['Alex','Jordan','Casey','Riley','Morgan','Taylor','Jamie','Drew','Quinn','Avery','Reese','Blake','Skyler','Devon','Rowan','Emery','Finley','Harper','Kendall','Logan','Parker','Sage','Tatum','Wren'];
 const LAST=['Adams','Baker','Carter','Dixon','Ellis','Foster','Grant','Hayes','Irwin','Jensen','Keller','Lopez','Mason','Nolan','Ortiz','Price','Quincy','Reeves','Stone','Turner','Ulrich','Vance','Walsh','Young'];
 let seed=7;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
@@ -670,7 +670,7 @@ let MGR='';try{MGR=localStorage.getItem('fsb_mgr')||''}catch(e){}
 function mgrList(){return MGR.split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))}
 function mgrSave(){MGR=document.getElementById('mgrEmails').value;try{localStorage.setItem('fsb_mgr',MGR)}catch(e){}mgrStatus()}
 const NL=String.fromCharCode(10);
-const DEFAULT_CONTACTS={'5D':{mgr:'',am:''},'4D':{mgr:'',am:''},'4C':{mgr:'',am:''},'3F':{mgr:'',am:''}};
+const DEFAULT_CONTACTS={'5D':{mgr:'crystal.spina@arnothealth.org',am:'samantha.held@arnothealth.org'},'4D':{mgr:'kelly.watkins@arnothealth.org',am:'amanda.waters@arnothealth.org'},'4B':{mgr:'tammy.wellman@arnothealth.org',am:''},'3F':{mgr:'ronald.higley@arnothealth.org',am:'emily.belknap@arnothealth.org'}};
 let CONTACTS=JSON.parse(JSON.stringify(DEFAULT_CONTACTS));
 try{const c=JSON.parse(localStorage.getItem('fsb_contacts')||'null');if(c)Object.keys(CONTACTS).forEach(u=>{if(c[u])Object.assign(CONTACTS[u],c[u])})}catch(e){}
 const okMail=x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x);
@@ -784,7 +784,7 @@ function periodOf(d){const y=d.getFullYear();return d.getMonth()<5?{s:new Date(y
 function periodCount(r,ref){const p=periodOf(ref);return (r.rdates||[]).filter(x=>{const d=parseDate(x);return d&&d>=p.s&&d<=p.e}).length}
 function rcell(r,ref){const n=periodCount(r,ref);const over=n>REFUSAL_LIMIT;return `<td style="text-align:center;font-weight:700;${n?'color:var(--redt);':''}">${n} / ${REFUSAL_LIMIT}${over?'<div style="font-size:9px;background:#fee2e2;color:#9f1d1d;border-radius:8px;padding:1px 6px;margin-top:2px;">OVER LIMIT</div>':''}</td>`}
 function renderPeriod(){const e=document.getElementById('periodStrip');if(!e)return;e.innerHTML='<strong>Refusal period:</strong> '+periodOf(new Date()).label+' · each CA may refuse <strong>'+REFUSAL_LIMIT+'</strong> mandations per period · the 3rd refusal notifies the Service Line Director'}
-let SLD='';try{SLD=localStorage.getItem('fsb_sld')||''}catch(e){}
+let SLD='shelley.derr@arnothealth.org';try{SLD=localStorage.getItem('fsb_sld')||SLD}catch(e){}
 function sldSave(v){SLD=v;try{localStorage.setItem('fsb_sld',SLD)}catch(e){}}
 function sldRecipients(){return SLD.split(/[,;\s]+/).map(x=>x.trim()).filter(okMail)}
 function mailFail(e,to,s,b){return {state:'failed',err:(e&&e.message)||e}}
@@ -887,8 +887,8 @@ function applySnapshot(o){
  HIST.length=0;(o.HIST||[]).forEach(x=>HIST.push(x));
  ALERTS.length=0;(o.ALERTS||[]).forEach(x=>ALERTS.push(x));
  MANDLOG.length=0;(o.MANDLOG||[]).forEach(x=>MANDLOG.push(x));
- if(o.CONTACTS)Object.keys(CONTACTS).forEach(u=>{if(o.CONTACTS[u])Object.assign(CONTACTS[u],o.CONTACTS[u])});
- MGR=o.MGR||'';SLD=o.SLD||'';SAMPLE=!!o.sample;
+ if(o.CONTACTS)Object.keys(CONTACTS).forEach(u=>{if(o.CONTACTS[u]){const c=o.CONTACTS[u];['mgr','am','extra'].forEach(k=>{if(c[k])CONTACTS[u][k]=c[k]})}});
+ MGR=o.MGR||'';SLD=o.SLD||SLD;SAMPLE=!!o.sample;
  const me=document.getElementById('mgrEmails');if(me)me.value=MGR;const sl=document.getElementById('sldEmail');if(sl)sl.value=SLD;
  renderAll();renderAlerts();mgrStatus();lgMailStatus();
  if(document.getElementById('nsPanel').style.display!=='none')renderNS();

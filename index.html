@@ -576,8 +576,9 @@ function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 function mandationEligibility(last){const d=parseDate(last);if(!d)return null;const now=new Date();now.setHours(0,0,0,0);const ws=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay());const w=ws(d);if(w.getTime()!==ws(now).getTime())return null;const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return (n.getMonth()+1)+'/'+n.getDate()}
 function weekStart(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay())}
+function nkey(n){return String(n).toLowerCase().replace(/\s+[a-z]\.?$/,'').trim()}
 function eligFor(r,ref){return r.pd?{ok:false,pd:true,until:'PD'}:eligibleOn(r.mandation,ref)}
-function togglePD(i){const r=data().ca[i];r.pd=!r.pd;data().lastUpdated=formatNow();renderAll();showToast(r.pd?'✓ '+r.name.split(',')[0]+' marked per diem — cannot be mandated':'✓ '+r.name.split(',')[0]+' no longer per diem')}
+function togglePD(i){const r=data().ca[i];r.pd=!r.pd;r.pdOverride=true;data().lastUpdated=formatNow();renderAll();showToast(r.pd?'✓ '+r.name.split(',')[0]+' marked per diem — cannot be mandated':'✓ '+r.name.split(',')[0]+' no longer per diem')}
 function eligibleOn(last,ref){const d=parseDate(last);if(!d)return {ok:true};if(d>ref)return {ok:true};const w=weekStart(d);if(w.getTime()!==weekStart(ref).getTime())return {ok:true};const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return {ok:false,until:(n.getMonth()+1)+'/'+n.getDate()}}
 function nsToday(){document.getElementById('nsDate').value=todayISO();renderNS()}
 function rdLine(r){return (r.rdates&&r.rdates.length)?`<div style="font-size:10px;color:var(--redt);font-weight:600;">Refusals: ${r.rdates.join(', ')}</div>`:''}
@@ -690,10 +691,10 @@ function ukgPreview(){
 function ukgApply(){
  const d=data(),out=UKG.parsed;if(!out)return;
  const dt=out.date||(()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+'/'+n.getFullYear()})();
- const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;if(r.sched)delete r.sched[dt]});
+ const old={};d.ca.forEach(r=>{old[r.name.toLowerCase()]=r;old[nkey(r.name)]=old[nkey(r.name)]||r;if(r.sched)delete r.sched[dt]});
  let added=0;
  const noAdd=unit==='3F';let miss=0;
- out.ca.forEach(n=>{let r=old[n.toLowerCase()];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ');r.sched=r.sched||{};r.sched[dt]=(out.blocks&&out.blocks[n]||[]).slice().sort();if(out.pd&&out.pd[n])r.pd=true});
+ out.ca.forEach(n=>{let r=old[n.toLowerCase()]||old[nkey(n)];if(!r&&noAdd){miss++;return}if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};d.ca.push(r);added++}r.workDate=dt;r.shift=(out.shifts&&out.shifts[n]||[]).join(' / ');r.sched=r.sched||{};r.sched[dt]=(out.blocks&&out.blocks[n]||[]).slice().sort();if(out.pd&&out.pd[n])r.pd=true});
  const cut=Date.now()-4*86400000;d.ca.forEach(r=>{if(r.sched)Object.keys(r.sched).forEach(k=>{if(parseDate(k)<cut)delete r.sched[k]})});
  d.ca.sort((a,b)=>a.name.localeCompare(b.name));
  d.lastUpdated=formatNow();ukgClose();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();showToast('✓ Shifts loaded for '+dt+': '+(out.ca.length-miss)+' CAs working'+(added?' ('+added+' new)':'')+(miss?' — '+miss+' not on the Float & Sitter roster, skipped':''))}
@@ -900,7 +901,7 @@ function renderAll(){
  const d=data();
  document.getElementById('boardTitle').textContent=UNITS.find(u=>u.id===unit).title+' – Float & Sitter Board';
  document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const chip=`<span onclick="togglePD(${i})" title="Click to mark/unmark per diem (PD cannot be mandated)" style="cursor:pointer;display:inline-block;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:6px;${r.pd?'background:#f6b95a;color:#3b2a00;':'border:1px dashed var(--border);color:var(--text-light);'}">PD</span>`;const b=r.pd?` <span style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Per diem — cannot be mandated</span>`:u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
-  return `<tr><td>${r.name}${chip}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
+  return `<tr><td>${r.name}${r.status?` <span title="From the Command Center directory (FTE ${r.fte})" style="font-size:10px;color:var(--text-light);margin-left:4px;">${r.status} ${r.fte}</span>`:''}${chip}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
  ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
  const all=d.ca;
  document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-bottom:4px;">Total mandations (unit): <strong>${d.ca.reduce((s,r)=>s+(r.mcount||0),0)}</strong></div><div style="margin-bottom:4px;">Total mandations (hospital wide): <strong>${UNITS.reduce((s,u)=>s+DATA[u.id].ca.reduce((a,r)=>a+(r.mcount||0),0),0)}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
@@ -1084,20 +1085,20 @@ async function dashSync(manual){
   const R=await Promise.all([g('float_board'),g('float_history'),g('float_roster'),g('app_state')]);
   const board=R[0],hist=R[1],roster=R[2],app=R[3];
   if(!board||!board.ca){if(manual)showToast('⚠ Float & Sitter Log data not found');return}
-  const phones=(app&&app.phones)||{};const pl={};Object.keys(phones).forEach(k=>pl[k.toLowerCase()]=phones[k]);
-  const bm={};board.ca.forEach(c=>bm[c.name.toLowerCase()]=c);
+  const phones=(app&&app.phones)||{};const fm={};const ef=(app&&app.empFTE)||{};Object.keys(ef).forEach(k=>fm[nkey(k)]=ef[k]);const pl={};Object.keys(phones).forEach(k=>pl[nkey(k)]=phones[k]);
+  const bm={};board.ca.forEach(c=>bm[nkey(c.name)]=c);
   let names=(roster||[]).filter(x=>x.role==='CA'&&(!x.status||x.status==='active')).map(x=>x.name);
   if(!names.length)names=board.ca.map(c=>c.name);
-  const H={};(hist||[]).forEach(e=>{if(e.role!=='CA'||!e.staff)return;const o=H[e.staff.toLowerCase()]=H[e.staff.toLowerCase()]||{m:[],r:[]};const p=String(e.date).split('-');if(p.length!==3)return;const d=(+p[1])+'/'+(+p[2])+'/'+p[0];if(e.assign==='Mandation')o.m.push(d);else if(e.assign==='Refused Mandation')o.r.push(d)});
-  const D=DATA['3F'];const before=JSON.stringify(D.ca);const idx={};D.ca.forEach(r=>idx[r.name.toLowerCase()]=r);
-  names.forEach(n=>{const k=n.toLowerCase();let r=idx[k];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};D.ca.push(r);idx[k]=r}});
-  const keep=new Set(names.map(n=>n.toLowerCase()));D.ca=D.ca.filter(r=>keep.has(r.name.toLowerCase())||r.manual||r.mcount||r.rcount||r.mandation);
-  D.ca.forEach(r=>{const k=r.name.toLowerCase();const h=H[k]||{m:[],r:[]};const c=bm[k]||{};
+  const H={};(hist||[]).forEach(e=>{if(e.role!=='CA'||!e.staff)return;const o=H[nkey(e.staff)]=H[nkey(e.staff)]||{m:[],r:[]};const p=String(e.date).split('-');if(p.length!==3)return;const d=(+p[1])+'/'+(+p[2])+'/'+p[0];if(e.assign==='Mandation')o.m.push(d);else if(e.assign==='Refused Mandation')o.r.push(d)});
+  const D=DATA['3F'];const before=JSON.stringify(D.ca);const idx={};D.ca.forEach(r=>idx[nkey(r.name)]=r);
+  names.forEach(n=>{const k=nkey(n);let r=idx[k];if(!r){r={name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]};D.ca.push(r);idx[k]=r}});
+  const keep=new Set(names.map(n=>nkey(n)));D.ca=D.ca.filter(r=>keep.has(nkey(r.name))||r.manual||r.mcount||r.rcount||r.mandation);
+  D.ca.forEach(r=>{const k=nkey(r.name);const h=H[k]||{m:[],r:[]};const c=bm[k]||{};
    const md=h.m.slice();if(c.mandation&&c.mandation!=='-')md.push(c.mandation);if(r.mandation&&r.mandation!=='-')md.push(r.mandation);
    md.sort((a,b)=>parseDate(b)-parseDate(a));r.mandation=md[0]||'';r.mcount=Math.max(r.mcount||0,h.m.length);
    const rd=new Set((r.rdates||[]).filter(Boolean));h.r.forEach(d=>rd.add(d));if(c.refusal&&c.refusal!=='-')rd.add(c.refusal);
    r.rdates=Array.from(rd).sort((a,b)=>parseDate(b)-parseDate(a));r.rcount=Math.max(r.rcount||0,r.rdates.length);r.refusal=r.rdates[0]||'';
-   const ph=pl[k];if(ph)r.phone=fmtPhone(ph)});
+   const ph=pl[k];if(ph)r.phone=fmtPhone(ph);const fv=parseFloat(fm[k]);if(fv>0){r.fte=fv;r.status=fv>=0.9?'FT':fv>=0.5?'PT':'PD';if(!r.pdOverride)r.pd=(r.status==='PD')}});
   D.ca.sort((a,b)=>a.name.localeCompare(b.name));
   const changed=JSON.stringify(D.ca)!==before;
   if(changed){D.lastUpdated=formatNow();renderAll();if(document.getElementById('nsPanel').style.display!=='none')renderNS();persist()}

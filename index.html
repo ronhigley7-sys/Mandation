@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mandation Board – 5D / 4D / 4C / 3rd Floor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #f0f4f8;
+  --white: #ffffff;
+  --teal-header: #006d77;
+  --teal-dark: #005a63;
+  --teal-row: #b2d8dc;
+  --teal-alt: #d6eef0;
+  --teal-highlight: #7ec8cf;
+  --text: #1a1a2e;
+  --text-mid: #3d4f60;
+  --text-light: #6b7f90;
+  --border: #c5d8de;
+  --border-dark: #9bbdc5;
+  --shadow: 0 2px 8px rgba(0,109,119,0.10);
+  --radius: 6px;
+  --admin-accent: #e63946;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: var(--teal-header);
+  color: white;
+  padding: 0 24px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-title { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
+.topbar-right { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.topbar-time { font-family: 'JetBrains Mono', monospace; font-size: 11px; opacity: 0.85; }
+
+.mode-toggle {
+  display: flex;
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 2px;
+  gap: 2px;
+}
+.mode-btn {
+  padding: 4px 14px;
+  border-radius: 16px;
+  border: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: rgba(255,255,255,0.7);
+  transition: all 0.2s;
+}
+.mode-btn.active {
+  background: white;
+  color: var(--teal-header);
+}
+
+/* ── Phone Directory ── */
+.phone-dir-section { margin-bottom: 14px; }
+.phone-dir-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--teal-header);
+  text-transform: uppercase;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid #cde0e0;
+  margin-bottom: 6px;
+}
+.phone-dir-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.phone-dir-table tr { border-bottom: 1px solid #eef4f4; }
+.phone-dir-table tr:last-child { border-bottom: none; }
+.phone-dir-table tr:nth-child(even) { background: var(--teal-row); }
+.phone-dir-table td { padding: 6px 8px; vertical-align: middle; }
+.phone-dir-name { font-weight: 600; color: var(--text-dark); }
+.phone-dir-num a {
+  color: var(--teal-header);
+  text-decoration: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  background: #e6f4f4;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.phone-dir-num a:hover { background: #cde0e0; }
+.phone-dir-num .no-ph { color: var(--text-light); font-size: 10px; }
+
+.auth-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.auth-overlay.open { display: flex; }
+.auth-box {
+  background: white;
+  border-radius: 12px;
+  padding: 32px 36px;
+  width: 340px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  text-align: center;
+}
+.auth-box h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; color: var(--teal-header); }
+.auth-box p { font-size: 12px; color: var(--text-light); margin-bottom: 20px; }
+.auth-input {
+  width: 100%; padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  margin-bottom: 12px;
+  outline: none;
+  text-align: center;
+  letter-spacing: 4px;
+}
+.auth-input:focus { border-color: var(--teal-header); }
+.auth-error { color: var(--admin-accent); font-size: 12px; margin-bottom: 10px; min-height: 16px; }
+.auth-btns { display: flex; gap: 8px; }
+.btn {
+  flex: 1; padding: 10px;
+  border-radius: 8px;
+  border: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-primary { background: var(--teal-header); color: white; }
+.btn-primary:hover { background: var(--teal-dark); }
+.btn-ghost { background: var(--bg); color: var(--text-mid); }
+.btn-ghost:hover { background: var(--border); }
+.btn-red { background: #fee2e2; color: var(--admin-accent); }
+.btn-red:hover { background: #fecaca; }
+
+.page-wrap { padding: 20px 24px; }
+
+.admin-banner {
+  display: none;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  padding: 8px 16px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #664d03;
+  align-items: center;
+  justify-content: space-between;
+}
+.admin-banner.show { display: flex; }
+.admin-banner span { display: flex; align-items: center; gap: 6px; }
+
+.last-updated {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-light);
+  margin-bottom: 16px;
+  font-style: italic;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.section-wrap { }
+.section-label {
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--teal-dark);
+  margin-bottom: 6px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+}
+.data-table th {
+  background: var(--teal-header);
+  color: white;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-table th:first-child { border-radius: 0; }
+.data-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr:nth-child(even) td { background: var(--teal-alt); }
+.data-table tbody tr:hover td { background: var(--teal-row) !important; cursor: default; }
+.data-table tr.highlighted td { background: var(--teal-row) !important; }
+
+.date-cell {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-mid);
+}
+.dash-cell { color: var(--text-light); text-align: center; }
+
+.admin-mode .editable-cell {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.1s;
+}
+.admin-mode .editable-cell:hover {
+  background: #e0f2f4 !important;
+  outline: 1px dashed var(--teal-header);
+}
+.inline-editor {
+  background: white;
+  border: 1.5px solid var(--teal-header);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  width: 110px;
+  outline: none;
+}
+
+.sort-arrow { cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px; }
+.sort-arrow::after { content: ' ↕'; font-size: 9px; opacity: 0.6; }
+.sort-arrow.asc::after { content: ' ↑'; opacity: 1; }
+.sort-arrow.desc::after { content: ' ↓'; opacity: 1; }
+
+.updates-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-top: 6px;
+}
+.update-panel {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.update-panel-header {
+  background: var(--teal-header);
+  color: white;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.update-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 1fr;
+  padding: 5px 14px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+.update-row:last-child { border-bottom: none; }
+.update-row:nth-child(even) { background: var(--teal-alt); }
+.update-name { font-weight: 500; color: var(--text); }
+.update-type { color: var(--teal-dark); font-weight: 600; }
+.update-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-light); text-align: right; }
+
+.admin-add-panel {
+  display: none;
+  background: white;
+  border: 2px solid var(--teal-header);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.admin-add-panel.show { display: block; }
+.admin-add-title {
+  font-size: 13px; font-weight: 700;
+  color: var(--teal-header);
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.add-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.form-group label {
+  display: block;
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-light);
+  margin-bottom: 4px;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  outline: none;
+  background: white;
+  color: var(--text);
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--teal-header); }
+.add-btns { display: flex; gap: 8px; margin-top: 12px; }
+.add-btns .btn { flex: none; padding: 8px 18px; font-size: 12px; }
+
+.toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--teal-header); color: white;
+  padding: 10px 18px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  transform: translateY(60px); opacity: 0;
+  transition: all 0.25s; z-index: 300;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+@media (max-width: 1100px) {
+  .board-grid, .updates-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  .board-grid, .updates-grid { grid-template-columns: 1fr; }
+  .topbar-title { font-size: 14px; }
+}
+  .sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .sync-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:500;display:flex;align-items:center;justify-content:center;}
+  .sync-box{background:white;color:var(--text);border-radius:12px;padding:28px 32px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.4);}
+  .sync-box h2{font-size:16px;font-weight:700;color:var(--teal-header);margin-bottom:4px;}
+  .sync-box p{font-size:12px;color:var(--text-light);margin-bottom:18px;}
+  .sync-field{margin-bottom:12px;}
+  .sync-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px;}
+  .sync-field input{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;outline:none;background:white;color:var(--text);box-sizing:border-box;}
+  .sync-field input:focus{border-color:var(--teal-header);}
+  .sync-sql{background:#f1f5f9;border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#334155;line-height:1.7;cursor:pointer;margin:10px 0;border:1px solid #e2e8f0;white-space:pre;}
+  .sync-result{font-size:12px;min-height:18px;margin:10px 0;}
+  .sync-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;}
+  .sync-step{background:rgba(0,109,119,0.06);border:1px solid rgba(0,109,119,0.18);border-radius:8px;padding:12px 14px;font-size:11px;line-height:1.8;color:var(--text-mid);margin-bottom:14px;}
+  .sync-step strong{color:var(--teal-header);}
+  @media print{.sync-overlay,.sync-box,#sb-badge{display:none!important;}}
+.unit-bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px;background:var(--white);border-bottom:1px solid var(--border)}
+.unit-btn{border:1px solid var(--border-dark);background:var(--white);color:var(--text-mid);font:600 12px Inter,sans-serif;padding:6px 16px;border-radius:18px;cursor:pointer}
+.unit-btn.active{background:var(--teal-header);border-color:var(--title);color:#fff}
+.demo-flag{background:#fff4d6;color:#7a5600;font:600 11px Inter,sans-serif;padding:3px 10px;border-radius:12px}
+.hist-tools{padding:8px 18px}
+
+:root{--bg:#0a1628;--white:#0d1f38;--teal-header:#1a4480;--teal-dark:#0f2040;--teal-row:#1a3a66;--teal-alt:#12284a;--teal-highlight:#2e7dd1;--text:#e2e8f0;--text-mid:#a3b2c7;--text-light:#8494ab;--border:#2a3f5f;--border-dark:#3b5578;--title:#4fa3e8;--redt:#ff8a93;--grn:#5fd39a;--amb:#f6b95a}
+body{background:var(--bg);color:var(--text)}
+.topbar{background:linear-gradient(135deg,#0f2040 0%,#0a1e3d 100%);border-bottom:2px solid #2e7dd1}
+.unit-bar{border-bottom:2px solid #2e7dd1}
+select,input[type=date],input[type=text],input[type=number],input[type=file]{background:#071c34;color:#e2e8f0;border:1px solid #3b5578;border-radius:5px}
+select option:disabled{color:#6b7f98}
+select{min-width:0;max-width:100%}
+.section-wrap{overflow-x:auto}
+@media(max-width:640px){.topbar{height:auto;flex-wrap:wrap;padding:8px 12px;gap:8px}.topbar-right{flex-wrap:wrap;gap:8px}.unit-bar{padding:8px 12px}}
+.data-table,.update-panel,.admin-add-panel,.form-group input,.form-group select{background:var(--white)}
+.section-label,.update-type,.admin-add-title{color:var(--title)}
+.admin-banner{background:#2a2a1a;border-color:#8a6d1a;color:#ffd98a}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body>
+<div class="topbar">
+  <div class="topbar-title" id="boardTitle">Float &amp; Sitter Board</div>
+  <div class="topbar-right">
+    <span class="demo-flag" id="demoFlag" style="display:none">DEMO – sample data</span><span id="sbBadge" style="font-size:11px;"></span>
+    <span class="topbar-time" id="clockDisplay"></span>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnStaff" onclick="setMode('staff')">👁 Manager View</button>
+      <button class="mode-btn" id="btnLog" onclick="setMode('log')">📝 Staff Log</button>
+      <button class="mode-btn" id="btnNS" onclick="setMode('ns')">🏥 Nursing Services <span id="nsBadge" style="display:none;background:#e63946;color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:10px;"></span></button>
+      <button class="mode-btn" id="btnAdmin" onclick="setMode('admin')">✏ Admin</button>
+    </div>
+  </div>
+</div>
+<div id="alertBanner" style="display:none;background:#e63946;color:#fff;padding:10px 18px;font:600 13px Inter,sans-serif;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"></div>
+<div class="unit-bar" id="unitBar"></div>
+<div class="page-wrap">
+  <div class="admin-banner" id="adminBanner">
+    <span>🛡 Admin Mode — Click any date cell to edit, or add an entry.</span>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" style="flex:none;padding:5px 14px;font-size:11px;" onclick="toggleAddPanel()">+ Add Entry</button>
+      <button class="btn btn-red" style="flex:none;padding:5px 14px;font-size:11px;" onclick="setMode('staff')">Exit Admin</button>
+    </div>
+  </div>
+  <div class="admin-add-panel" id="addPanel">
+    <div class="admin-add-title">✚ Log New Event</div>
+    <div class="add-form-grid">
+      <div class="form-group"><label>Role Group</label><select id="addRole" onchange="populateNameDropdown()"><option value="ca">CA</option></select></div>
+      <div class="form-group"><label>Staff Name</label><select id="addName"></select></div>
+      <div class="form-group"><label>Event Type</label><select id="addType"><option>Call Off</option><option>Mandation</option><option>Refusal</option></select></div>
+      <div class="form-group"><label>Date</label><input type="date" id="addDate"></div>
+    </div>
+    <div class="add-btns"><button class="btn btn-primary" onclick="submitNewEntry()">✓ Save Entry</button><button class="btn btn-ghost" onclick="toggleAddPanel()">Cancel</button></div>
+  </div>
+  <div class="last-updated" id="lastUpdatedLabel"></div>
+  <div class="board-grid">
+    <div class="section-wrap"><div class="section-label">CA Staff</div>
+      <table class="data-table"><thead><tr><th>CA Staff</th><th>Last Call Off</th><th>Last Mandation</th><th>Last Refusal</th><th># Mandations</th><th># Refusals</th><th>Refusal Dates</th></tr></thead><tbody id="caBody"></tbody></table></div>
+  </div>
+  <div class="updates-grid">
+    <div style="display:flex;align-items:center;justify-content:center;"><div style="text-align:center;color:var(--text-light);font-size:11px;" id="statsBlock"></div></div>
+    <div class="update-panel"><div class="update-panel-header">Last CA Updates</div><div id="caUpdates"></div></div>
+  </div>
+</div>
+<div id="logPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;max-width:760px;margin:0 auto;">
+  <div style="font-size:16px;font-weight:700;color:var(--title);margin-bottom:10px;">Mandation Log</div>
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:18px;">
+   <div class="add-form-grid">
+    <div class="form-group"><label>Unit</label><select id="mlUnit" onchange="mlFill()"></select></div>
+    <div class="form-group"><label>Date</label><input type="date" id="mlDate" onchange="mlFill()"></div>
+   </div>
+   <div id="mlRows" style="margin-top:10px;"></div>
+   <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+    <label style="font-size:12px;font-weight:600;">Additional recipients <span style="font-weight:400;color:var(--text-light)">(optional, comma separated — e.g. Nursing Services)</span></label>
+    <input type="text" id="mgrEmails" placeholder="manager@example.com, supervisor@example.com" oninput="mgrSave()" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:5px;font-size:12px;margin-top:4px;">
+    <div id="mgrStatus" style="font-size:11px;margin-top:4px;"></div>
+   </div>
+   <div class="add-btns" style="margin-top:12px;"><button class="btn btn-primary" onclick="mlSubmit()">✓ Log mandations</button></div>
+   <div id="mlMsg" style="margin-top:8px;font-size:12px;"></div>
+   <div style="font-size:13px;font-weight:700;color:var(--title);margin:14px 0 6px;">Mandation order — <span id="mlOrdTitle"></span></div>
+   <div id="mlOrder" style="font-size:12px;"></div>
+  </div>
+  <div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">Call-off log</div>
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;">
+   <div class="add-form-grid">
+    <div class="form-group"><label>Unit</label><select id="lgUnit" onchange="lgNames()"></select></div>
+    <div class="form-group"><label>Role</label><select id="lgRole" onchange="lgNames()"><option value="ca">CA</option></select></div>
+    <div class="form-group"><label>Your Name</label><select id="lgName"></select></div>
+    <div class="form-group"><label>Event Type</label><select id="lgType" onchange="lgToggle()"><option>Call Off</option></select></div>
+    <div class="form-group"><label>Date</label><input type="date" id="lgDate"></div>
+   </div>
+   <div id="lgMailStatus" style="font-size:11px;margin-top:10px;"></div>
+   <div class="add-btns" style="margin-top:8px;"><button class="btn btn-primary" onclick="lgSubmit()">✓ Submit</button></div>
+   <div id="lgMsg" style="margin-top:8px;font-size:12px;"></div>
+  </div>
+  <div style="font-size:13px;font-weight:700;color:var(--title);margin:16px 0 6px;">Recent submissions</div>
+  <div id="lgRecent" style="background:var(--white);border:1px solid var(--border);border-radius:8px;"></div>
+</div>
+<div id="nsPanel" style="display:none;padding:14px 18px;font-family:Inter,sans-serif;">
+  <div id="nsAlerts"></div>
+  <div id="nsContacts"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
+    <div style="font-size:16px;font-weight:700;color:var(--title);">CA Mandation Eligibility</div>
+    <label style="font-size:12px;color:var(--text-mid);">Date <input type="date" id="nsDate" onchange="renderNS()" style="padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;"></label>
+    <button class="btn btn-ghost" style="flex:none;padding:5px 12px;font-size:11px;" onclick="nsToday()">Today</button>
+  </div>
+  <div style="font-size:11px;color:var(--text-light);margin-bottom:12px;">A CA can be mandated once per calendar week (Sun–Sat). Eligible CAs are listed longest-since-last-mandation first. Refusals do not make a CA ineligible.</div>
+  <div id="nsBody" class="board-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"></div>
+</div>
+<div id="ukgOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;padding:14px;">
+ <div style="background:var(--white);border-radius:10px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px;font-family:Inter,sans-serif;font-size:12px;">
+  <div style="font-size:16px;font-weight:700;color:var(--title);margin-bottom:4px;">📥 Upload UKG Staffing Sheet</div>
+  <div style="color:var(--text-light);margin-bottom:10px;">CA roster only — Unit: <strong id="ukgUnit"></strong> — Excel (.xlsx / .xls)</div>
+  <input type="file" id="ukgFile" accept=".xlsx,.xls,.csv" onchange="ukgLoad(this.files[0])" style="margin-bottom:10px;">
+  <div id="ukgMap" style="display:none;">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+    <label>Sheet<select id="ukgSheet" onchange="ukgParse()" style="width:100%;padding:5px;"></select></label>
+    <label>Header row #<input type="number" id="ukgHdr" min="1" value="1" onchange="ukgParse(true)" style="width:100%;padding:5px;"></label>
+    <label>Name column<select id="ukgName" onchange="ukgPreview()" style="width:100%;padding:5px;"></select></label>
+    <label>Job / role column<select id="ukgRole" onchange="ukgPreview()" style="width:100%;padding:5px;"></select></label>
+   </div>
+   <div id="ukgPrev" style="background:var(--bg);border-radius:6px;padding:10px;margin-bottom:10px;line-height:1.6;"></div>
+   <div style="color:var(--amb);margin-bottom:10px;">Applying replaces this unit's roster with the sheet. Existing float/sitter/call-off dates are kept for staff who match by name.</div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;">
+   <button class="btn btn-ghost" style="flex:none;padding:6px 14px;" onclick="ukgClose()">Cancel</button>
+   <button class="btn btn-primary" id="ukgApply" style="flex:none;padding:6px 14px;" onclick="ukgApply()" disabled>Apply to unit</button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const UNITS=[{id:'5D',title:'5D'},{id:'4D',title:'4D'},{id:'4C',title:'4C'},{id:'3F',title:'3rd Floor (3B/3C)'}];
+const FIRST=['Alex','Jordan','Casey','Riley','Morgan','Taylor','Jamie','Drew','Quinn','Avery','Reese','Blake','Skyler','Devon','Rowan','Emery','Finley','Harper','Kendall','Logan','Parker','Sage','Tatum','Wren'];
+const LAST=['Adams','Baker','Carter','Dixon','Ellis','Foster','Grant','Hayes','Irwin','Jensen','Keller','Lopez','Mason','Nolan','Ortiz','Price','Quincy','Reeves','Stone','Turner','Ulrich','Vance','Walsh','Young'];
+let seed=7;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function pick(a){return a[Math.floor(rnd()*a.length)]}
+function fmtD(daysAgo){const d=new Date();d.setDate(d.getDate()-daysAgo);return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear()}
+function maybe(p,max){return rnd()<p?fmtD(Math.floor(rnd()*max)):''}
+function mk(n,role){const out=[];for(let i=0;i<n;i++){const r={name:pick(LAST)+', '+pick(FIRST),float:maybe(.7,90),sitter:maybe(.6,90),calloff:maybe(.4,120)};
+ if(role==='ca'){r.mandation=maybe(.4,60);r.mcount=Math.floor(rnd()*4);if(r.mandation&&!r.mcount)r.mcount=1;
+  const n=Math.floor(rnd()*3),ds=[];for(let k=0;k<n;k++)ds.push(Math.floor(rnd()*90));ds.sort((a,b)=>a-b);
+  r.rdates=ds.map(fmtD);r.rcount=n;r.refusal=r.rdates[0]||''}
+ out.push(r)}return out}
+const DATA={};
+UNITS.forEach(u=>{const big=u.id==='3F';DATA[u.id]={rn:[],lpn:[],ca:[],rnUpdates:[],lpnUpdates:[],caUpdates:[],lastUpdated:formatNow()}});
+// make one CA mandated this week so the eligibility badge shows
+
+UNITS.forEach(u=>DATA[u.id].ca.forEach(r=>{if(r.mandation&&!r.mcount)r.mcount=1}));
+const HIST=[],ALERTS=[];
+let unit='5D',isAdmin=false;
+function data(){return DATA[unit]}
+function parseDate(s){if(!s||s==='-')return null;const p=s.split('/');return p.length===3?new Date(+p[2],+p[0]-1,+p[1]):null}
+function displayDate(v){return v&&v!=='-'?v:'-'}
+function formatNow(){return new Date().toLocaleString('en-US',{month:'numeric',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
+function formatNowShort(){return new Date().toLocaleString('en-US',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function mandationEligibility(last){const d=parseDate(last);if(!d)return null;const now=new Date();now.setHours(0,0,0,0);const ws=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay());const w=ws(d);if(w.getTime()!==ws(now).getTime())return null;const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return (n.getMonth()+1)+'/'+n.getDate()}
+function weekStart(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate()-x.getDay())}
+function eligibleOn(last,ref){const d=parseDate(last);if(!d)return {ok:true};if(d>ref)return {ok:true};const w=weekStart(d);if(w.getTime()!==weekStart(ref).getTime())return {ok:true};const n=new Date(w.getFullYear(),w.getMonth(),w.getDate()+7);return {ok:false,until:(n.getMonth()+1)+'/'+n.getDate()}}
+function nsToday(){document.getElementById('nsDate').value=todayISO();renderNS()}
+function rdLine(r){return (r.rdates&&r.rdates.length)?`<div style="font-size:10px;color:var(--redt);font-weight:600;">Refusals: ${r.rdates.join(', ')}</div>`:''}
+function renderNS(){
+ renderAlertList();renderContacts();
+ const v=document.getElementById('nsDate').value||todayISO();const p=v.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
+ document.getElementById('nsBody').innerHTML=UNITS.map(u=>{
+  const rows=DATA[u.id].ca.map(r=>({r,e:eligibleOn(r.mandation,ref)}));
+  const ok=rows.filter(x=>x.e.ok).sort((a,b)=>(parseDate(a.r.mandation)||0)-(parseDate(b.r.mandation)||0));
+  const no=rows.filter(x=>!x.e.ok);
+  const okH=ok.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell">${displayDate(x.r.mandation)}</td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td><td style="text-align:center;font-weight:700;${x.r.rcount?'color:var(--redt);':''}">${x.r.rcount||0}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--text-light)">None</td></tr>';
+  const noH=no.map(x=>`<tr><td>${x.r.name}${rdLine(x.r)}</td><td class="date-cell"><span style="background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;white-space:nowrap;">🚫 until ${x.e.until}</span></td><td style="text-align:center;font-weight:700;">${x.r.mcount||0}</td><td style="text-align:center;font-weight:700;${x.r.rcount?'color:var(--redt);':''}">${x.r.rcount||0}</td></tr>`).join('');
+  return `<div class="section-wrap"><div class="section-label">${u.title} — ${ok.length} eligible / ${rows.length} CAs</div>
+   <table class="data-table"><thead><tr><th>Eligible CA</th><th>Last Mandation</th><th>#&nbsp;Mand.</th><th>#&nbsp;Ref.</th></tr></thead><tbody>${okH}</tbody></table>
+   ${no.length?`<table class="data-table" style="margin-top:10px;"><thead><tr><th>Not eligible</th><th>Status</th><th>#&nbsp;Mand.</th><th>#&nbsp;Ref.</th></tr></thead><tbody>${noH}</tbody></table>`:''}</div>`}).join('');
+}
+let UKG={wb:null,rows:[],parsed:null};
+function ukgOpen(){document.getElementById('ukgUnit').textContent=UNITS.find(u=>u.id===unit).title;document.getElementById('ukgFile').value='';document.getElementById('ukgMap').style.display='none';document.getElementById('ukgApply').disabled=true;document.getElementById('ukgOverlay').style.display='flex'}
+function ukgClose(){document.getElementById('ukgOverlay').style.display='none'}
+function ukgLoad(f){
+ if(!f)return;
+ if(typeof XLSX==='undefined'){showToast('⚠ Excel reader failed to load');return}
+ const rd=new FileReader();
+ rd.onload=e=>{try{UKG.wb=XLSX.read(e.target.result,{type:'array'});
+  document.getElementById('ukgSheet').innerHTML=UKG.wb.SheetNames.map(n=>`<option>${n.replace(/</g,'&lt;')}</option>`).join('');
+  ukgParse();document.getElementById('ukgMap').style.display='block'}catch(err){showToast('⚠ Could not read that file')}};
+ rd.readAsArrayBuffer(f);
+}
+function ukgParse(keepHdr){
+ const ws=UKG.wb.Sheets[document.getElementById('ukgSheet').value];
+ UKG.rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+ let h=0;
+ if(keepHdr){h=Math.max(0,(+document.getElementById('ukgHdr').value||1)-1)}
+ else{for(let i=0;i<Math.min(40,UKG.rows.length);i++){const r=UKG.rows[i].map(x=>String(x));if(r.filter(x=>x.trim()).length>=2&&r.some(x=>/name|employee/i.test(x))){h=i;break}}}
+ document.getElementById('ukgHdr').value=h+1;
+ const hdr=(UKG.rows[h]||[]).map((x,i)=>({i,t:String(x).trim()||('Column '+(i+1))}));
+ const opts=hdr.map(c=>`<option value="${c.i}">${c.t.replace(/</g,'&lt;')}</option>`).join('');
+ const nm=document.getElementById('ukgName'),rl=document.getElementById('ukgRole');
+ nm.innerHTML=opts;rl.innerHTML='<option value="-1">(none)</option>'+opts;
+ const fn=hdr.find(c=>/name|employee/i.test(c.t));if(fn)nm.value=fn.i;
+ const fr=hdr.find(c=>/job|title|position|role|class|credential|skill/i.test(c.t));rl.value=fr?fr.i:-1;
+ ukgPreview();
+}
+function ukgRole(t){const u=String(t).toUpperCase();
+  if(/CA|CNA|PCT|PCA|AIDE|NURS(E|ING) ASSIST|CARE ASSIST/.test(u))return 'ca';
+ return null}
+function ukgName(n){n=String(n).trim().replace(/\s+/g,' ');if(!n)return '';if(n.includes(','))return n;const p=n.split(' ');if(p.length<2)return n;return p.slice(1).join(' ')+', '+p[0]}
+function ukgPreview(){
+ const h=(+document.getElementById('ukgHdr').value||1)-1;
+ const nc=+document.getElementById('ukgName').value,rc=+document.getElementById('ukgRole').value;
+ const out={ca:[]};let skipped=0,seen={};
+ UKG.rows.slice(h+1).forEach(r=>{const nm=ukgName(r[nc]);if(!nm||/^(total|unit|department)/i.test(nm))return;
+  const role=rc>=0?ukgRole(r[rc]):null;
+  if(!role){skipped++;return}
+  const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)});
+ UKG.parsed=out;
+ const tot=out.ca.length;
+ document.getElementById('ukgPrev').innerHTML=`<strong>Found:</strong> ${out.ca.length} CA${skipped?` &nbsp;<span style="color:var(--text-light)">(${skipped} non-CA rows skipped)</span>`:''}<br><span style="color:var(--text-light)">${out.ca.slice(0,4).join('; ')||'No staff detected — check the header row and columns.'}</span>`;
+ document.getElementById('ukgApply').disabled=!tot;
+}
+function ukgApply(){
+ const d=data(),out=UKG.parsed;if(!out)return;
+ ['ca'].forEach(g=>{
+  const old={};d[g].forEach(r=>old[r.name.toLowerCase()]=r);
+  d[g]=out[g].map(n=>old[n.toLowerCase()]||{name:n,float:'',sitter:'',calloff:'',mandation:'',refusal:'',mcount:0,rcount:0,rdates:[]});
+ });
+ d.lastUpdated=formatNow();ukgClose();renderAll();showToast('✓ Roster loaded from UKG sheet');
+}
+const FIELD={Float:'float',Sitter:'sitter','Call Off':'calloff',Mandation:'mandation',Refusal:'refusal','LPN as CA':'lpnca'};
+function recordEvent(ev){
+ const row=DATA[ev.unit][ev.role].find(x=>x.name===ev.name);
+ if(!row){showToast('Staff not found');return false}
+ const f=FIELD[ev.type];const p=ev.date.split('-');const ref=new Date(+p[0],+p[1]-1,+p[2]);
+ if(ev.role==='ca'&&ev.type==='Mandation'){const e=eligibleOn(row.mandation,ref);if(!e.ok){showToast('🚫 '+ev.name.split(',')[0]+' already mandated this week — not eligible until '+e.until);return false}}
+ row[f]=(+p[1])+'/'+(+p[2])+'/'+p[0];
+ if(ev.role==='ca'&&ev.type==='Mandation')row.mcount=(row.mcount||0)+1;
+ if(ev.role==='ca'&&ev.type==='Refusal'){row.rcount=(row.rcount||0)+1;row.rdates=row.rdates||[];row.rdates.push(row.refusal);row.rdates.sort((a,b)=>parseDate(b)-parseDate(a));row.refusal=row.rdates[0];const al={id:Date.now()+Math.random(),unit:ev.unit,name:ev.name,date:(+p[1])+'/'+(+p[2])+'/'+p[0],time:formatNowShort(),rcount:row.rcount,ack:false,email:{state:'none'}};ALERTS.unshift(al);notifyRefusal(al,ev);showToast('🚨 MANDATION REFUSAL: '+ev.name+' ('+ev.unit+')')}
+ else showToast('✓ Logged '+ev.type+' — '+ev.name.split(',')[0]);
+ addUpdate(ev.role,ev.name,f,ev.unit);
+ HIST.unshift(Object.assign({time:formatNowShort(),id:Date.now()+Math.random(),dateTxt:(+p[1])+'/'+(+p[2])+'/'+p[0]},ev));
+ if(ev.type==='Call Off')sendCallOff(HIST[0]);
+ renderAll();renderAlerts();if(document.getElementById('logPanel').style.display!=='none')renderRecent();
+ return true;
+}
+function uTitle(id){return (UNITS.find(u=>u.id===id)||{title:id}).title}
+function renderAlerts(){
+ const un=ALERTS.filter(a=>!a.ack);const b=document.getElementById('alertBanner'),bd=document.getElementById('nsBadge');
+ bd.style.display=un.length?'inline-block':'none';bd.textContent=un.length;
+ if(!un.length){b.style.display='none';return}
+ const a=un[0];
+ b.style.display='flex';
+ b.innerHTML=`<span>🚨 CA MANDATION REFUSAL — ${a.name} · ${uTitle(a.unit)} · ${a.date}${un.length>1?` (+${un.length-1} more)`:''}</span><span style="display:flex;gap:8px;"><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="setMode('ns')">View</button><button class="btn btn-ghost" style="flex:none;padding:4px 12px;font-size:11px;background:var(--white);" onclick="ackAll()">Acknowledge</button></span>`;
+ renderAlertList();
+}
+function ackAll(){ALERTS.forEach(a=>a.ack=true);renderAlerts();renderAlertList()}
+function renderAlertList(){
+ const el=document.getElementById('nsAlerts');if(!el)return;
+ const st=a=>{const e=a.email||{state:'none'};
+  if(e.state==='sent')return '<span style="color:var(--grn);font-weight:700;">✉ Emailed to managers</span>';
+  if(e.state==='manual')return '<a href="'+e.href+'" style="color:var(--title);font-weight:700;">✉ Open email to managers</a>';
+  if(e.state==='sending')return '<span style="color:var(--amb);">✉ Sending…</span>';
+  if(e.state==='failed')return '<span style="color:var(--redt);font-weight:700;">✉ Email failed'+(e.err?' ('+String(e.err).replace(/</g,'&lt;').slice(0,80)+')':'')+'</span>';
+  return '<span style="color:var(--redt);font-weight:700;">✉ Not emailed — add manager email</span>'};
+ el.innerHTML=ALERTS.length?`<div style="background:var(--white);border:2px solid #e63946;border-radius:8px;padding:10px 12px;margin-bottom:14px;"><div style="font-weight:700;color:var(--redt);margin-bottom:6px;">🚨 Mandation Refusals</div>`+ALERTS.map(a=>`<div style="font-size:12px;padding:5px 0;border-bottom:1px dashed var(--border);"><div style="display:flex;justify-content:space-between;gap:8px;"><span>${a.ack?'':'<strong style="color:#e63946;">NEW</strong> '}${a.name} — ${uTitle(a.unit)} — ${a.date} <span style="color:var(--text-light)">(refusal #${a.rcount})</span></span><span style="color:var(--text-light);white-space:nowrap;">${a.time}</span></div><div style="margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${st(a)}<button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="resendAlert('${a.id}')">Send email</button><button class="btn btn-ghost" style="flex:none;padding:2px 10px;font-size:10px;" onclick="copyAlert('${a.id}')">Copy text</button></div></div>`).join('')+`</div>`:'';
+}
+function initLog(){mlInit();
+ const us=document.getElementById('lgUnit');if(!us.options.length)us.innerHTML=UNITS.map(u=>`<option value="${u.id}">${u.title}</option>`).join('');
+ document.getElementById('lgDate').value=todayISO();lgNames();lgToggle();renderRecent();
+}
+function lgNames(){lgMailStatus();const u=document.getElementById('lgUnit').value,r=document.getElementById('lgRole').value;document.getElementById('lgName').innerHTML=DATA[u][r].map(x=>x.name).sort().map(n=>`<option>${n}</option>`).join('')}
+function lgToggle(){}
+function lgSubmit(){
+ const m=document.getElementById('lgMsg');m.textContent='';
+ const ev={unit:document.getElementById('lgUnit').value,role:document.getElementById('lgRole').value,name:document.getElementById('lgName').value,type:document.getElementById('lgType').value,date:document.getElementById('lgDate').value,dest:'',highPay:false,auth:''};
+ if(!ev.name||!ev.date){m.innerHTML='<span style="color:var(--redt)">Select your name and a date.</span>';return}
+ if(recordEvent(ev)){m.innerHTML='<span style="color:var(--grn)">✓ Submitted — board updated.</span>'}
+}
+function callOffStatus(h){const e=h.email||{state:'none'};
+ if(e.state==='sent')return ' · <span style="color:var(--grn);font-weight:700;">✉ Emailed management</span>';
+ if(e.state==='manual')return ' · <a href="'+e.href+'" style="color:var(--title);font-weight:700;">✉ Open email to managers</a>';
+ if(e.state==='sending')return ' · <span style="color:var(--amb)">✉ Sending…</span>';
+ const t=e.state==='failed'?'✉ Email failed'+(e.err?' ('+String(e.err).replace(/</g,'&lt;').slice(0,60)+')':''):'✉ Not emailed — no management emails set';
+ return ' · <span style="color:var(--redt);font-weight:700;">'+t+'</span> <button class="btn btn-ghost" style="flex:none;padding:1px 8px;font-size:10px;" data-id="'+h.id+'" onclick="retryCallOff(this.dataset.id)">Send email</button>'}
+function renderRecent(){
+ document.getElementById('lgRecent').innerHTML=HIST.slice(0,10).map(h=>`<div style="padding:7px 12px;border-bottom:1px solid var(--border);font-size:12px;display:flex;justify-content:space-between;gap:8px;"><span><strong>${h.name}</strong> · ${h.role.toUpperCase()} · ${uTitle(h.unit)} — ${h.type}${h.type==='Call Off'?callOffStatus(h):''}</span><span style="color:var(--text-light);white-space:nowrap;">${h.time}</span></div>`).join('')||'<div style="padding:12px;color:var(--text-light);font-size:12px;">No submissions yet.</div>';
+}
+// ---- manager email on refusal ----
+let MGR='';try{MGR=localStorage.getItem('fsb_mgr')||''}catch(e){}
+function mgrList(){return MGR.split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))}
+function mgrSave(){MGR=document.getElementById('mgrEmails').value;try{localStorage.setItem('fsb_mgr',MGR)}catch(e){}mgrStatus()}
+const NL=String.fromCharCode(10);
+const DEFAULT_CONTACTS={'5D':{mgr:'',am:''},'4D':{mgr:'',am:''},'4C':{mgr:'',am:''},'3F':{mgr:'',am:''}};
+let CONTACTS=JSON.parse(JSON.stringify(DEFAULT_CONTACTS));
+try{const c=JSON.parse(localStorage.getItem('fsb_contacts')||'null');if(c)Object.keys(CONTACTS).forEach(u=>{if(c[u])Object.assign(CONTACTS[u],c[u])})}catch(e){}
+const okMail=x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x);
+function recipientsFor(unit){const c=CONTACTS[unit]||{};const r=[c.mgr,c.am].map(x=>(x||'').trim()).filter(okMail).concat(mgrList());return r.filter((x,i)=>r.indexOf(x)===i)}
+function contactSave(u,k,v){CONTACTS[u][k]=v;try{localStorage.setItem('fsb_contacts',JSON.stringify(CONTACTS))}catch(e){}mgrStatus();lgMailStatus()}
+function renderContacts(){
+ const el=document.getElementById('nsContacts');if(!el)return;
+ el.innerHTML=`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;"><div style="font-weight:700;color:var(--title);margin-bottom:4px;">✉ Unit management emails</div><div style="font-size:11px;color:var(--text-light);margin-bottom:8px;">Refusals and call-offs for a unit are emailed to that unit's manager and assistant manager.</div>`+UNITS.map(u=>`<div style="margin-bottom:10px;"><strong style="font-size:12px;display:block;margin-bottom:4px;">${u.title}</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;"><input type="text" inputmode="email" placeholder="Manager email" value="${(CONTACTS[u.id].mgr||'').replace(/"/g,'&quot;')}" oninput="contactSave('${u.id}','mgr',this.value)" style="padding:6px 8px;font-size:12px;"><input type="text" inputmode="email" placeholder="Assistant manager email" value="${(CONTACTS[u.id].am||'').replace(/"/g,'&quot;')}" oninput="contactSave('${u.id}','am',this.value)" style="padding:6px 8px;font-size:12px;"></div></div>`).join('')+`</div>`;
+}
+function statusHtml(unit){const r=recipientsFor(unit);return r.length?`<span style="color:var(--grn)">✓ Emails go to: ${r.join(', ')}</span>`:`<span style="color:var(--amb)">⚠ No emails set for ${uTitle(unit)} — add the manager and assistant manager on the Nursing Services tab.</span>`}
+function mgrStatus(){const e=document.getElementById('mgrStatus');if(!e)return;e.innerHTML=statusHtml(document.getElementById('mlUnit').value||'5D')}
+function lgMailStatus(){const e=document.getElementById('lgMailStatus');if(!e)return;e.innerHTML=statusHtml(document.getElementById('lgUnit').value||'5D')}
+async function deliver(to,subject,body){
+ const input={to,subject,body};
+ const mcp=(typeof claude!=='undefined')?await claude.use('mcp'):null;
+ if(!mcp){const er=new Error('no email connection');er.code='no_mcp';throw er}
+ try{await mcp.callTool('Gmail','send_message',input)}
+ catch(e1){
+  if(e1&&e1.code==='tool_error')throw e1;
+  if(typeof mcp.server==='function'){const g=await mcp.server('Gmail');await g.send_message(input)}else throw e1}
+}
+function sendCallOff(h){
+ const to=recipientsFor(h.unit);
+ if(!to.length){h.email={state:'none'};return}
+ h.email={state:'sending'};renderRecentIf();
+ const subject='CA call-off — '+uTitle(h.unit)+' — '+h.name+' — '+h.dateTxt;
+ const body='A CA called off.'+NL+NL+'Unit: '+uTitle(h.unit)+NL+'CA: '+h.name+NL+'Date: '+h.dateTxt+NL+'Logged: '+h.time+NL+NL+'Sent from the Mandation board.';
+ deliver(to,subject,body).then(()=>{h.email={state:'sent'}},e=>{h.email=mailFail(e,to,subject,body)}).then(()=>{renderRecentIf();persist()});
+}
+function retryCallOff(id){const h=HIST.find(x=>String(x.id)===String(id));if(h)sendCallOff(h)}
+function renderRecentIf(){if(document.getElementById('logPanel').style.display!=='none')renderRecent()}
+function alertText(a,ev){
+ const lines=(ev&&ev.batch&&ev.batch.length)?'\n\nMandation order that day:\n'+ev.batch.join('\n'):'';
+ return {subject:`CA mandation refusal — ${uTitle(a.unit)} — ${a.name} — ${a.date}`,body:`A CA refused mandation.\n\nUnit: ${uTitle(a.unit)}\nCA: ${a.name}\nDate: ${a.date}\nTotal refusals on record for this CA: ${a.rcount}`+lines+`\n\nSent from the Mandation board.`}
+}
+async function sendMail(a,ev){
+ const to=recipientsFor(a.unit);
+ if(!to.length){a.email={state:'none'};return}
+ a.email={state:'sending'};renderAlertList();
+ const t=alertText(a,ev),input={to,subject:t.subject,body:t.body};
+ try{
+  const mcp=(typeof claude!=='undefined')?await claude.use('mcp'):null;
+  if(!mcp){const er=new Error('no email connection');er.code='no_mcp';throw er}
+  try{await mcp.callTool('Gmail','send_message',input)}
+  catch(e1){
+   if(e1&&e1.code==='tool_error')throw e1;
+   if(typeof mcp.server==='function'){const g=await mcp.server('Gmail');await g.send_message(input)}else throw e1}
+  a.email={state:'sent'};
+ }catch(e){a.email=mailFail(e,to,t.subject,t.body)}
+ renderAlertList();persist();
+}
+function notifyRefusal(a,ev){sendMail(a,ev)}
+function findAlert(id){return ALERTS.find(a=>String(a.id)===String(id))}
+function resendAlert(id){const a=findAlert(id);if(a)sendMail(a,null)}
+function copyAlert(id){const a=findAlert(id);if(!a)return;const t=alertText(a,null);const txt='Subject: '+t.subject+'\n\n'+t.body;try{navigator.clipboard.writeText(txt).then(()=>showToast('Copied email text'),()=>showToast('Copy blocked — select text manually'))}catch(e){showToast('Copy blocked')}}
+
+// ---- mandation log ----
+const MLORD=['1st mandated today','2nd mandated','3rd mandated','4th mandated'];
+const MANDLOG=[];
+function mlRef(){const v=document.getElementById('mlDate').value||todayISO();const p=v.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function mlInit(){
+ const us=document.getElementById('mlUnit');if(!us.options.length)us.innerHTML=UNITS.map(u=>`<option value="${u.id}">${u.title}</option>`).join('');
+ if(!document.getElementById('mlDate').value)document.getElementById('mlDate').value=todayISO();
+ if(!document.getElementById('mlRows').children.length){
+  document.getElementById('mlRows').innerHTML=MLORD.map((l,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:6px;align-items:center;margin-bottom:10px;"><label style="font-size:12px;font-weight:600;grid-column:1/-1;">${l}${i?' <span style="font-weight:400;color:var(--text-light)">(optional)</span>':''}</label><select id="mlCa${i}" onchange="mlFill()" style="padding:6px;"></select><select id="mlOut${i}" style="padding:6px;"><option value="">Outcome…</option><option>Accepted</option><option>Refused</option></select></div>`).join('')}
+ document.getElementById('mgrEmails').value=MGR;mgrStatus();mlFill();
+}
+function mlFill(){mgrStatus();
+ const u=document.getElementById('mlUnit').value,ref=mlRef();
+ const cur=MLORD.map((_,i)=>document.getElementById('mlCa'+i).value);
+ const cas=DATA[u].ca.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ MLORD.forEach((_,i)=>{
+  const sel=document.getElementById('mlCa'+i);
+  let h=`<option value="">${i?'— none —':'— select CA —'}</option>`;
+  cas.forEach(r=>{const e=eligibleOn(r.mandation,ref);const taken=cur.some((v,j)=>j!==i&&v===r.name);
+   h+=`<option value="${r.name.replace(/"/g,'&quot;')}" ${(!e.ok||taken)?'disabled':''}>${r.name}${e.ok?'':' — not eligible until '+e.until}${taken?' — already picked':''}</option>`});
+  sel.innerHTML=h;sel.value=cur[i]&&!sel.querySelector(`option[value="${cur[i].replace(/"/g,'&quot;')}"]`)?'':cur[i];
+  if(cur[i])sel.value=cur[i];
+ });
+ renderMlOrder();
+}
+function renderMlOrder(){
+ const u=document.getElementById('mlUnit').value,v=document.getElementById('mlDate').value||todayISO();
+ const p=v.split('-'),d=(+p[1])+'/'+(+p[2])+'/'+p[0];
+ document.getElementById('mlOrdTitle').textContent=uTitle(u)+' · '+d;
+ const rows=MANDLOG.filter(x=>x.unit===u&&x.date===d);
+ document.getElementById('mlOrder').innerHTML=rows.length?rows.map((x,i)=>`<div style="padding:4px 0;border-bottom:1px dashed var(--border);"><strong>${i+1}.</strong> ${x.name} — <span style="font-weight:700;color:${x.out==='Accepted'?'#2e7d32':'#b91c1c'}">${x.out}</span></div>`).join(''):'<span style="color:var(--text-light)">No mandations logged for this unit and date.</span>';
+}
+function mlSubmit(){
+ const m=document.getElementById('mlMsg'),u=document.getElementById('mlUnit').value,v=document.getElementById('mlDate').value;
+ const err=t=>{m.innerHTML='<span style="color:var(--redt)">'+t+'</span>'};
+ if(!v){err('Pick a date.');return}
+ const rows=[];
+ MLORD.forEach((l,i)=>{const n=document.getElementById('mlCa'+i).value,o=document.getElementById('mlOut'+i).value;if(n||o)rows.push({i,n,o})});
+ if(!rows.length||rows[0].i!==0||!rows[0].n){err('Choose the 1st mandated CA.');return}
+ for(const r of rows){if(!r.n){err('Choose a CA for row '+(r.i+1)+' or clear its outcome.');return}if(!r.o){err('Select Accepted or Refused for '+r.n+'.');return}}
+ const p=v.split('-'),d=(+p[1])+'/'+(+p[2])+'/'+p[0];
+ const batch=rows.map((r,k)=>(k+1)+'. '+r.n+' — '+r.o);
+ let ok=0;
+ rows.forEach(r=>{
+  const done=recordEvent({unit:u,role:'ca',name:r.n,type:r.o==='Accepted'?'Mandation':'Refusal',date:v,dest:'',highPay:false,auth:'',batch});
+  if(done){ok++;MANDLOG.push({unit:u,date:d,name:r.n,out:r.o})}
+ });
+ MLORD.forEach((_,i)=>{document.getElementById('mlCa'+i).value='';document.getElementById('mlOut'+i).value=''});
+ mlFill();
+ const ref=rows.filter(r=>r.o==='Refused').length;
+ m.innerHTML=`<span style="color:var(--grn)">✓ Logged ${ok} of ${rows.length}.</span>`+(ref?` <span style="color:var(--redt)">🚨 ${ref} refusal${ref>1?'s':''} — ${mgrList().length?'emailing managers':'add manager email to send alerts'}.</span>`:'');
+}
+function cell(g,i,f,v){return `<td class="date-cell editable-cell" onclick="editCell('${g}',${i},'${f}',this)">${displayDate(v)}</td>`}
+function renderAll(){
+ const d=data();
+ document.getElementById('boardTitle').textContent=UNITS.find(u=>u.id===unit).title+' – Float & Sitter Board';
+ document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const b=u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
+  return `<tr><td>${r.name}${b}</td>${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td><td style="text-align:center;font-weight:700;${r.rcount?'color:var(--redt);':''}">${r.rcount||0}</td><td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
+ ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
+ const all=d.ca;
+ document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
+ document.getElementById('lastUpdatedLabel').textContent='Last Updated: '+d.lastUpdated;
+ document.getElementById('unitBar').innerHTML=UNITS.map(u=>`<button class="unit-btn ${u.id===unit?'active':''}" onclick="setUnit('${u.id}')">${u.title}</button>`).join('')+`<button class="unit-btn" style="margin-left:auto;background:#fff4d6;border-color:#f0d58a;color:#7a5600;" onclick="ukgOpen()">📥 Upload UKG Sheet</button>`;
+}
+function setUnit(u){unit=u;document.getElementById('addPanel').classList.remove('show');renderAll()}
+const TYPEMAP={float:'Float',sitter:'Sitter',calloff:'Call Off',mandation:'Mandation',refusal:'Refusal',lpnca:'LPN as CA'};
+function addUpdate(g,name,f,uid){const D=DATA[uid||unit];const k=g+'Updates';D[k].unshift({name,type:TYPEMAP[f]||f,time:formatNowShort()});D[k]=D[k].slice(0,8);D.lastUpdated=formatNow()}
+function editCell(g,i,f,td){
+ if(!isAdmin||td.querySelector('input'))return;
+ const cur=data()[g][i][f]||'';let iv='';const p=cur.split('/');if(p.length===3)iv=p[2]+'-'+p[0].padStart(2,'0')+'-'+p[1].padStart(2,'0');
+ const orig=td.innerHTML;td.innerHTML=`<input class="inline-editor" type="date" value="${iv}">`;const inp=td.querySelector('input');inp.focus();
+ inp.addEventListener('change',()=>{const v=inp.value;if(v){const [y,m,d]=v.split('-');data()[g][i][f]=(+m)+'/'+(+d)+'/'+y;addUpdate(g,data()[g][i].name,f)}else data()[g][i][f]='';
+  if(g==='ca'&&f==='refusal'){const r=data()[g][i];r.rdates=r.rdates||[];if(v){r.rdates[0]=r.refusal;if(!r.rcount)r.rcount=1}else r.rdates.shift()}
+  renderAll();persist()});
+ inp.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==inp)td.innerHTML=orig},200));
+ inp.addEventListener('keydown',e=>{if(e.key==='Escape')td.innerHTML=orig});
+}
+function toggleAddPanel(){const p=document.getElementById('addPanel');p.classList.toggle('show');if(p.classList.contains('show')){document.getElementById('addDate').value=todayISO();populateNameDropdown()}}
+function populateNameDropdown(){const r=document.getElementById('addRole').value;document.getElementById('addName').innerHTML=data()[r].map(x=>x.name).sort().map(n=>`<option>${n}</option>`).join('')}
+function submitNewEntry(){
+ const r=document.getElementById('addRole').value,name=document.getElementById('addName').value,type=document.getElementById('addType').value,date=document.getElementById('addDate').value;
+ if(!name||!date){showToast('⚠ Select name and date');return}
+ if(recordEvent({unit,role:r,name,type,date,dest:'',highPay:false,auth:''}))toggleAddPanel();
+}
+function setMode(m){
+ const ns=m==='ns',lg=m==='log';
+ document.getElementById('nsPanel').style.display=ns?'block':'none';
+ document.getElementById('logPanel').style.display=lg?'block':'none';
+ document.querySelector('.page-wrap').style.display=(ns||lg)?'none':'';
+ document.getElementById('unitBar').style.display=(ns||lg)?'none':'';
+ document.getElementById('btnNS').classList.toggle('active',ns);
+ document.getElementById('btnLog').classList.toggle('active',lg);
+ isAdmin=m==='admin';
+ document.getElementById('btnAdmin').classList.toggle('active',isAdmin);
+ document.getElementById('btnStaff').classList.toggle('active',!isAdmin&&!ns&&!lg);
+ document.getElementById('adminBanner').classList.toggle('show',isAdmin);
+ document.body.classList.toggle('admin-mode',isAdmin);
+ if(!isAdmin)document.getElementById('addPanel').classList.remove('show');
+ if(ns)nsToday();
+ if(lg)initLog();
+}
+function updateClock(){document.getElementById('clockDisplay').textContent=formatNow()}
+setInterval(updateClock,30000);updateClock();renderAll();renderAlerts();
+
+// ================= Supabase persistence (tracker_state key "mandation_board") =================
+const SB_URL='https://xnsdvdfceflmagfhpycw.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhuc2R2ZGZjZWZsbWFnZmhweWN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0MTk1NjgsImV4cCI6MjA5NDk5NTU2OH0.UzKZQj4BLxPpH_OCwQR8LyDUeP9YlKn5UtXRFUFaYKA';
+const SB_HEADERS={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const SB_ROW='mandation_board';
+const ME='mb_'+Math.random().toString(36).slice(2,9);
+let SAMPLE=false,_dirty=false,_saving=false,_lastRemote='',_saveTimer=null;
+
+function sbBadge(state){
+ const e=document.getElementById('sbBadge');if(!e)return;
+ const m={saved:['☁ Saved','#5fd39a'],saving:['☁ Saving…','#f6b95a'],offline:['☁ Offline — will retry','#ff8a93'],loading:['☁ Loading…','#a3b2c7']}[state];
+ e.textContent=m[0];e.style.color=m[1];
+}
+function mailFail(e,to,subject,body){
+ if(e&&e.code==='no_mcp')return {state:'manual',href:('mailto:'+to.join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)).replace(/&/g,'&amp;')};
+ return {state:'failed',err:(e&&e.message)||e};
+}
+function keepEmail(x){const o=Object.assign({},x);if(!(o.email&&(o.email.state==='sent'||o.email.state==='manual')))delete o.email;return o}
+function snapshot(){
+ return {v:1,sample:SAMPLE,DATA:DATA,HIST:HIST.slice(0,200).map(keepEmail),ALERTS:ALERTS.slice(0,100).map(keepEmail),MANDLOG:MANDLOG.slice(-500),CONTACTS:CONTACTS,MGR:MGR};
+}
+function applySnapshot(o){
+ if(!o||!o.DATA)return;
+ UNITS.forEach(u=>{const s=o.DATA[u.id];if(s){DATA[u.id]=Object.assign({rn:[],lpn:[],ca:[],rnUpdates:[],lpnUpdates:[],caUpdates:[],lastUpdated:formatNow()},s)}});
+ HIST.length=0;(o.HIST||[]).forEach(x=>HIST.push(x));
+ ALERTS.length=0;(o.ALERTS||[]).forEach(x=>ALERTS.push(x));
+ MANDLOG.length=0;(o.MANDLOG||[]).forEach(x=>MANDLOG.push(x));
+ if(o.CONTACTS)Object.keys(CONTACTS).forEach(u=>{if(o.CONTACTS[u])Object.assign(CONTACTS[u],o.CONTACTS[u])});
+ MGR=o.MGR||'';SAMPLE=!!o.sample;
+ const me=document.getElementById('mgrEmails');if(me)me.value=MGR;
+ renderAll();renderAlerts();mgrStatus();lgMailStatus();
+ if(document.getElementById('nsPanel').style.display!=='none')renderNS();
+ if(document.getElementById('logPanel').style.display!=='none'){mlFill();renderRecent()}
+}
+function persist(){_dirty=true;clearTimeout(_saveTimer);_saveTimer=setTimeout(sbPush,700)}
+async function sbPush(){
+ if(_saving){persist();return}
+ _saving=true;sbBadge('saving');
+ try{
+  const at=new Date().toISOString();
+  const r=await fetch(SB_URL+'/rest/v1/tracker_state',{method:'POST',headers:Object.assign({},SB_HEADERS,{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:SB_ROW,value:JSON.stringify(snapshot()),updated_at:at,updated_by:ME})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  _lastRemote=at;_dirty=false;sbBadge('saved');
+ }catch(e){sbBadge('offline');_dirty=true;setTimeout(()=>{if(_dirty)sbPush()},15000)}
+ finally{_saving=false}
+}
+async function sbPull(first){
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/tracker_state?key=eq.'+SB_ROW+'&select=value,updated_at,updated_by',{headers:SB_HEADERS});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const rows=await r.json();
+  if(!rows.length){sbBadge('saved');return}
+  const row=rows[0];
+  if(!first&&(_dirty||_saving||row.updated_by===ME||row.updated_at===_lastRemote))return;
+  applySnapshot(JSON.parse(row.value));_lastRemote=row.updated_at;sbBadge('saved');
+ }catch(e){sbBadge('offline')}
+}
+
+// ================= empty state + sample data =================
+function loadSample(){
+ if(!confirm('Load made-up sample CAs into all four units? This replaces the current rosters.'))return;
+ seed=7;
+ UNITS.forEach(u=>{const big=u.id==='3F';DATA[u.id]={rn:[],lpn:[],ca:mk(big?8:6,'ca'),rnUpdates:[],lpnUpdates:[],caUpdates:[],lastUpdated:formatNow()}});
+ DATA['4D'].ca[0].mandation=fmtD(0);DATA['3F'].ca[1].mandation=fmtD(1);DATA['5D'].ca[2].mandation=fmtD(0);
+ UNITS.forEach(u=>DATA[u.id].ca.forEach(r=>{if(r.mandation&&!r.mcount)r.mcount=1}));
+ SAMPLE=true;renderAll();
+}
+const _renderAll=renderAll;
+renderAll=function(){
+ _renderAll();
+ const f=document.getElementById('demoFlag');if(f)f.style.display=SAMPLE?'':'none';
+ if(!data().ca.length){
+  document.getElementById('caBody').innerHTML='<tr><td colspan="8" style="padding:18px;text-align:center;white-space:normal;color:var(--text-light);">No CAs on this unit yet — click <strong>Upload UKG Sheet</strong> (top right) to load the roster. <button class="btn btn-ghost" style="flex:none;padding:3px 12px;font-size:11px;margin-left:8px;" onclick="loadSample()">Load sample data</button></td></tr>';
+ }
+};
+
+// ================= persist after every change =================
+['recordEvent','ukgApply','contactSave','mgrSave','ackAll','loadSample'].forEach(function(n){
+ const f=window[n];
+ window[n]=function(){const r=f.apply(this,arguments);persist();return r};
+});
+
+sbBadge('loading');
+renderAll();
+sbPull(true);
+setInterval(function(){sbPull(false)},30000);
+</script></body></html>

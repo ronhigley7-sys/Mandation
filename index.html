@@ -425,7 +425,8 @@ select{min-width:0;max-width:100%}
   <div class="last-updated" id="lastUpdatedLabel"></div>
   <div class="board-grid">
     <div class="section-wrap"><div class="section-label">CA Staff</div>
-      <table class="data-table"><thead><tr><th>CA Staff</th><th>Last Call Off</th><th>Last Mandation</th><th>Last Refusal</th><th># Mandations</th><th>Refusals (period)</th><th>Refusal Dates</th></tr></thead><tbody id="caBody"></tbody></table></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><button class="btn btn-ghost" style="flex:none;padding:3px 12px;font-size:11px;" onclick="phImport()">📞 Import phone numbers</button></div>
+      <table class="data-table"><thead><tr><th>CA Staff</th><th>Phone</th><th>Last Call Off</th><th>Last Mandation</th><th>Last Refusal</th><th># Mandations</th><th>Refusals (period)</th><th>Refusal Dates</th></tr></thead><tbody id="caBody"></tbody></table></div>
   </div>
   <div class="updates-grid">
     <div style="display:flex;align-items:center;justify-content:center;"><div style="text-align:center;color:var(--text-light);font-size:11px;" id="statsBlock"></div></div>
@@ -812,13 +813,25 @@ function renderAll(){
  const d=data();
  document.getElementById('boardTitle').textContent=UNITS.find(u=>u.id===unit).title+' – Float & Sitter Board';
  document.getElementById('caBody').innerHTML=d.ca.map((r,i)=>{const u=mandationEligibility(r.mandation);const b=u?` <span title="Already mandated this calendar week (Sun–Sat) — only 1 mandation per week" style="display:inline-block;background:#fee2e2;color:#9f1d1d;border-radius:12px;padding:2px 8px;font-weight:700;font-size:10px;margin-left:6px;white-space:nowrap;">🚫 Not eligible for mandation until ${u}</span>`:'';
-  return `<tr><td>${r.name}${b}</td>${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
+  return `<tr><td>${r.name}${b}</td>${phoneCell(r,i)}${cell('ca',i,'calloff',r.calloff)}${cell('ca',i,'mandation',r.mandation)}${cell('ca',i,'refusal',r.refusal)}<td style="text-align:center;font-weight:700;">${r.mcount||0}</td>${rcell(r,new Date())}<td style="font-size:11px;color:var(--redt);white-space:normal;">${(r.rdates||[]).join(', ')||'-'}</td></tr>`}).join('');
  ['ca'].forEach(g=>{document.getElementById(g+'Updates').innerHTML=d[g+'Updates'].map(u=>`<div class="update-row"><span class="update-name">${u.name.split(',')[0]}, ${(u.name.split(',')[1]||'').trim().charAt(0)}</span><span class="update-type">${u.type}</span><span class="update-time">${u.time}</span></div>`).join('')||'<div class="update-row"><span class="update-type">No updates yet</span></div>'});
  const all=d.ca;
  document.getElementById('statsBlock').innerHTML=`<div style="font-size:14px;font-weight:700;color:var(--title);margin-bottom:8px;">📊 Board Summary</div><div style="margin-bottom:4px;">Total CA: <strong>${d.ca.length}</strong></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text-light);">Staff with float history: ${all.filter(r=>r.float).length}<br>Staff with call-off history: ${all.filter(r=>r.calloff).length}</div>`;
  document.getElementById('lastUpdatedLabel').textContent='Last Updated: '+d.lastUpdated;renderPeriod();
  document.getElementById('unitBar').innerHTML=UNITS.map(u=>`<button class="unit-btn ${u.id===unit?'active':''}" onclick="setUnit('${u.id}')">${u.title}</button>`).join('')+`<button class="unit-btn" style="margin-left:auto;background:#fff4d6;border-color:#f0d58a;color:#7a5600;" onclick="ukgOpen()">📥 Upload UKG Sheet</button>`;
 }
+
+function fmtPhone(p){const d=String(p||'').replace(/\D/g,'');const t=d.length===11&&d[0]==='1'?d.slice(1):d;return t.length===10?'('+t.slice(0,3)+') '+t.slice(3,6)+'-'+t.slice(6):String(p||'').trim()}
+function phoneCell(r,i){const p=r.phone;return `<td class="editable-cell" style="white-space:nowrap;" onclick="phEdit(${i},this)">${p?`<a href="tel:${String(p).replace(/[^\d+]/g,'')}" onclick="event.stopPropagation()" style="color:var(--title);">${fmtPhone(p)}</a>`:'<span style="color:var(--text-light);font-size:11px;">+ add</span>'}</td>`}
+function phEdit(i,td){if(td.querySelector('input'))return;const r=data().ca[i];td.innerHTML=`<input class="inline-editor" type="tel" value="${(r.phone||'').replace(/"/g,'')}" placeholder="607-555-1234" style="width:130px;">`;const inp=td.querySelector('input');inp.focus();
+ const save=()=>{r.phone=fmtPhone(inp.value);data().lastUpdated=formatNow();renderAll();if(typeof persist==='function')persist()};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')save();if(e.key==='Escape')renderAll()});inp.addEventListener('blur',()=>setTimeout(save,100))}
+function phImport(){const t=prompt('Paste one CA per line: Last, First  phone\n(example: Harmer, Andrew D  607-555-1234)');if(!t)return;
+ const rows=data().ca;let ok=0,miss=[];
+ t.split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^(.*?)[\s,;\t]+(\+?[\d][\d()\-\s.]{6,})$/);if(!m){miss.push(l);return}
+  const nm=ukgName(m[1].replace(/[,;\t]+$/,'')).toLowerCase();const r=rows.find(x=>x.name.toLowerCase()===nm||x.name.toLowerCase()===m[1].trim().toLowerCase());
+  if(r){r.phone=fmtPhone(m[2]);ok++}else miss.push(l)});
+ data().lastUpdated=formatNow();renderAll();if(typeof persist==='function')persist();showToast('✓ '+ok+' phone numbers saved'+(miss.length?' — '+miss.length+' not matched':''))}
 function setUnit(u){unit=u;document.getElementById('addPanel').classList.remove('show');renderAll()}
 const TYPEMAP={float:'Float',sitter:'Sitter',calloff:'Call Off',mandation:'Mandation',refusal:'Refusal',lpnca:'LPN as CA'};
 function addUpdate(g,name,f,uid){const D=DATA[uid||unit];const k=g+'Updates';D[k].unshift({name,type:TYPEMAP[f]||f,time:formatNowShort()});D[k]=D[k].slice(0,8);D.lastUpdated=formatNow()}

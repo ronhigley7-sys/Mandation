@@ -583,17 +583,19 @@ function ukgParse(keepHdr){
  ukgPreview();
 }
 function ukgRole(t){const u=String(t).toUpperCase();
-  if(/CA|CNA|PCT|PCA|AIDE|NURS(E|ING) ASSIST|CARE ASSIST/.test(u))return 'ca';
+  if(/\bCA\b|\bCNA\b|\bPCT\b|\bPCA\b|AIDE|NURS(E|ING) ASSIST|CARE ASSIST/.test(u))return 'ca';
  return null}
 function ukgName(n){n=String(n).trim().replace(/\s+/g,' ');if(!n)return '';if(n.includes(','))return n;const p=n.split(' ');if(p.length<2)return n;return p.slice(1).join(' ')+', '+p[0]}
 function ukgPreview(){
  const h=(+document.getElementById('ukgHdr').value||1)-1;
  const nc=+document.getElementById('ukgName').value,rc=+document.getElementById('ukgRole').value;
  const out={ca:[]};let skipped=0,seen={};
- UKG.rows.slice(h+1).forEach(r=>{const nm=ukgName(r[nc]);if(!nm||/^(total|unit|department)/i.test(nm))return;
-  const role=rc>=0?ukgRole(r[rc]):null;
+ const H=(UKG.rows[h]||[]).map(x=>String(x));const ec=[];H.forEach((t,i)=>{if(/employee|name/i.test(t)){let j=-1;for(let k=i+1;k<H.length&&!(/employee|name/i.test(H[k]));k++){if(/job|title|position|role/i.test(H[k])){j=k;break}}ec.push([i,j])}});
+ const pairs=ec.length>1?ec:[[nc,rc]];
+ UKG.rows.slice(h+1).forEach(r=>pairs.forEach(pr=>{const nm=ukgName(r[pr[0]]);if(!nm||/^(total|unit|department)/i.test(nm))return;
+  const role=pr[1]>=0?ukgRole(r[pr[1]]):null;
   if(!role){skipped++;return}
-  const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)});
+  const k=role+'|'+nm.toLowerCase();if(seen[k])return;seen[k]=1;out[role].push(nm)}));
  UKG.parsed=out;
  const tot=out.ca.length;
  document.getElementById('ukgPrev').innerHTML=`<strong>Found:</strong> ${out.ca.length} CA${skipped?` &nbsp;<span style="color:var(--text-light)">(${skipped} non-CA rows skipped)</span>`:''}<br><span style="color:var(--text-light)">${out.ca.slice(0,4).join('; ')||'No staff detected — check the header row and columns.'}</span>`;
